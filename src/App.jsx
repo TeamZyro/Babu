@@ -29,10 +29,11 @@ function OriginalTemplate({ onBack }) {
   return <><div className="template-back"><button className="btn btn-ghost" onClick={onBack}>← Back to workspace</button></div><AnimatePresence>{!unlocked&&<Gate key="gate" onUnlock={()=>setUnlocked(true)}/>}</AnimatePresence>{unlocked&&<><Starfield/><Floaters n={20}/><Fliers n={4}/><Nav/><main><Hero m={music}/><Gallery/><Divider/><Letters/><Divider/><Reasons/><Divider/><Gift/><Divider/><Countdown/><Divider/><Final/></main></>}<TapHearts/><div style={{display:unlocked?'block':'none'}}><Player m={music}/></div></>
 }
 export default function App() {
- const publicMatch=window.location.pathname.match(/^\\/s\\/([^/]+)\\/?$/)
+ const publicParts=window.location.pathname.split('/').filter(Boolean)
+ const publicSlug=publicParts[0]==='s'&&publicParts.length===2?publicParts[1]:null
  const [session,setSession]=useState(null),[loading,setLoading]=useState(true),[showTemplate,setShowTemplate]=useState(false)
  useEffect(()=>{if(!supabase){setLoading(false);return} supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false)});const {data:listener}=supabase.auth.onAuthStateChange((_event,next)=>{setSession(next);setShowTemplate(false)});return()=>listener.subscription.unsubscribe()},[])
- if(publicMatch)return <PublicSite slug={decodeURIComponent(publicMatch[1])}/>
+ if(publicSlug)return <PublicSite slug={decodeURIComponent(publicSlug)}/>
  const signOut=async()=>{await supabase.auth.signOut();setShowTemplate(false)}
  if(loading)return <div className="auth-loading">Opening your love workspace…</div>
  if(!supabase)return <AuthScreen configurationMissing/>
