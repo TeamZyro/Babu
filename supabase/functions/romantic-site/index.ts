@@ -75,9 +75,9 @@ Deno.serve(async (req) => {
       if (error || !site) return json({ error: "Website not found" }, 404);
       if (site.visitor_password_hash) {
         const password = typeof body.password === "string" ? body.password : "";
-        if (!password) return json({ passwordRequired: true }, 401);
+        if (!password) return json({ passwordRequired: true });
         const expected = await hashPassword(password, unb64(site.visitor_password_salt));
-        if (!equal(expected, site.visitor_password_hash)) return json({ passwordRequired: true, invalidPassword: true }, 401);
+        if (!equal(expected, site.visitor_password_hash)) return json({ passwordRequired: true, invalidPassword: true });
       }
       const content = structuredClone(site.content || {});
       const paths = [...(content.photos || []).map((p: {path?: string}) => p.path).filter(Boolean), content.musicPath].filter(Boolean);
