@@ -1,0 +1,4 @@
+project_id = "aqabfzvanuuzgomlfent"
+
+[functions.romantic-site]
+verify_jwt = false
