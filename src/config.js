@@ -1,0 +1,76 @@
+// ============================================================
+//  EDIT EVERYTHING HERE. Nothing else needs to change.
+// ============================================================
+// NOTE: a frontend-only password is NOT real security. It is visible
+// to anyone who inspects the site's JavaScript. See README.md.
+
+const config = {
+  name: 'Barnali',
+  password: '1310',
+  signOff: 'Only Yours.',
+
+  // Put images in /public/photos and use paths like '/photos/1.jpg'.
+  // Leave src empty to show a "your photo goes here" placeholder.
+  photos: [
+    { src: '', caption: 'Add your caption', date: '', note: '' },
+    { src: '', caption: 'Add your caption', date: '', note: '' },
+    { src: '', caption: 'Add your caption', date: '', note: '' },
+    { src: '', caption: 'Add your caption', date: '', note: '' },
+    { src: '', caption: 'Add your caption', date: '', note: '' },
+    { src: '', caption: 'Add your caption', date: '', note: '' }
+  ],
+
+  // Put audio in /public/music. Leave empty to hide playback (shows a hint).
+  music: {
+    tracks: [
+      // { title: 'Our Song', artist: 'Artist', src: '/music/song1.mp3', art: '/music/song1.jpg' }
+    ]
+  },
+
+  // ISO format, e.g. '2027-01-20T18:30:00'. Empty = no date shown.
+  meetingDate: '',
+
+  letters: [
+    { title: 'Open when you miss me', body: "I miss you too, probably more than I know how to say.\n\nDistance is just a number that tries to be dramatic. Close your eyes for a second and picture me sitting next to you, annoying you with some silly joke.\n\nI'm only a message away, and every day brings us a little closer to the next time we're together. Hold on to that, okay?" },
+    { title: "Open when you're sad", body: "Come here. Take a slow breath.\n\nYou don't have to be strong or explain anything right now. It's okay to be sad. You're allowed to feel it, and I'm not going anywhere.\n\nThis feeling will pass, and until it does I'll be right here, loving you quietly. You are so much more than a bad day." },
+    { title: "Open when you're angry with me", body: "Okay, I probably messed up. I'm sorry.\n\nYou have every right to be upset, and I want to listen properly, not defend myself. Please take whatever time you need.\n\nBut when you're ready, remember that I'm on your side, even when I get things wrong. I'd always rather fix it with you than win without you." },
+    { title: 'Open when you need a hug', body: "Imagine my arms wrapped around you, tight and warm, the kind of hug that makes everything go quiet.\n\nStay like that for a while. Let your shoulders relax.\n\nWhenever I can, I'll give you the real thing. For now, take this one, with all my love." },
+    { title: 'Open when you feel lonely', body: "You may feel alone right now, but you are not.\n\nSomeone out here thinks about you all the time, smiles at your name, and is always rooting for you.\n\nYou matter to me more than you realize. Send me a message, even just a heart, and I'll be there." },
+    { title: 'Open when you want to smile', body: "Smile! Yes, right now. Even a tiny one.\n\nThink of something silly we laughed about. Or just remember that you're loved, that you're wonderful, and that someone is very lucky to have you.\n\nThere it is. That's the smile I love most." },
+    { title: 'Open when you want to know how much I love you', body: "More than I can fit into words, and I've tried.\n\nI love the way you care about people, the way you make ordinary days feel softer, and the way being with you feels like home.\n\nIf love could be measured, I'd run out of numbers. So just know this: it's a lot, and it's yours." }
+  ],
+
+  reasonsCompleteMessage: "That's 100, and I could keep going forever.",
+
+  reasons: [
+    "Your smile makes my whole day better.","You laugh with your whole heart.","You care about the people you love.","You're beautiful inside and out.","Your voice is my favourite sound.",
+    "You make ordinary moments special.","You're kind, even when it's hard.","You make me want to be better.","Talking to you feels like home.","You listen when I need it most.",
+    "You're stronger than you think.","Your cute little habits make me smile.","You make me feel understood.","You bring calm into my chaos.","You're always you, and that's perfect.",
+    "Your eyes say so much.","You make me laugh when I'm down.","You believe in me.","You're gentle with my feelings.","You make waiting worth it.",
+    "You're my favourite notification.","You're thoughtful in tiny ways.","You see the good in people.","You make me feel safe.","You're my best part of every day.",
+    "Your hugs fix everything.","You make small things feel magical.","You're brave in your own quiet way.","You make me feel chosen.","You're sweet without trying.",
+    "You work hard for your dreams.","You make me proud.","You have a beautiful heart.","You make silence comfortable.","Your happiness matters to me.",
+    "You bring colour into my life.","You make me believe in love.","You're my favourite person to talk to.","You understand my silly side.","You forgive with kindness.",
+    "You're patient with me.","You make me feel at peace.","You turn bad days around.","You're one of a kind.","You make my heart feel full.",
+    "Your cuteness is unfair.","You're loyal and sincere.","You make me want to share everything.","You make time fly.","You inspire me quietly.",
+    "You're my comfort place.","You make me feel lucky.","Your kindness is real.","You have the sweetest laugh.","You care about the little things.",
+    "You're my favourite thought.","You make me look forward to tomorrow.","You make love feel simple.","You're perfectly imperfect.","You make me feel warm inside.",
+    "You're my safe place.","You deserve every good thing.","You're my favourite hello.","You make me braver.","You're the calm after my storm.",
+    "You make me smile for no reason.","You make me feel important.","You're growing every day, and I love watching.","You make me feel at home.","You're always worth the effort.",
+    "You're my favourite goodnight.","You believe in good things.","You make life softer.","You're thoughtful with your words.","You're loved more than you know.",
+    "You make me want to hold on.","You bring out my best side.","You're beautiful when you're quiet.","You're beautiful when you're laughing.","You make me feel like enough.",
+    "You never make me feel small.","You're a wonderful listener.","You make hard days easier.","You're my dream I get to live.","You make my world brighter.",
+    "You understand without many words.","You're my favourite adventure.","You make me feel loved.","You are easy to love.","You're my calm and my spark.",
+    "You make me grateful every day.","You're the reason I smile at my phone.","You're a gift I never expected.","You make forever sound beautiful.","You're simply Barnali, and that's everything.",
+    "You make my heart skip.","You're my favourite person.","You're my today and my tomorrow.","I'd choose you again and again.","Because it's you, always you."
+  ],
+
+  surprise: {
+    message: "Among all the beautiful things in this world, you're my favourite.",
+    button: 'One More Surprise...',
+    final: "Barnali,\n\nI don't have a grand speech.\nI just want you to know that every single day with you in my life is a gift.\n\nThank you for being you.\nI love you. Always.\n\nForever yours."
+  },
+
+  finalMessage: "I would still choose you.\nIn every lifetime, in every universe,\nthrough every beautiful and difficult moment,\nmy heart would find its way back to you.\n\nThis little world may be digital,\nbut the feelings behind it are real."
+}
+export default config
