@@ -26,3 +26,16 @@ browser dev tools can find it in the JavaScript, and your photos in `public/` ca
 direct URL. It is fine as a cute surprise gate. If you need real privacy, use server-side
 authentication (for example Netlify/Vercel password protection, Cloudflare Access, or your own backend)
 and serve photos only after login.
+
+ 
+## Supabase authentication setup
+
+1. Copy `.env.example` to `.env.local`.
+2. Set `VITE_SUPABASE_URL` to your Supabase project URL.
+3. Set `VITE_SUPABASE_ANON_KEY` to the Supabase publishable key. Never use a service-role/secret key in frontend variables.
+4. Install dependencies with `npm install`, then run `npm run dev`.
+5. In Supabase Auth, enable Email and Google providers. For Google OAuth, add the Supabase callback URL shown in the Google provider settings to the Google Cloud OAuth client's authorized redirect URIs.
+6. In Supabase Authentication > URL Configuration, allow your local development URL and the deployed website URL.
+7. Run `supabase/schema.sql` in the Supabase SQL Editor to create owner-private website draft storage with Row Level Security.
+
+The current branch adds Google OAuth, email/password sign-in and sign-up, session persistence, sign-out, and a starter authenticated workspace. The original Barnali romantic template remains available from the workspace. Website editing, media upload, public publishing, and visitor-password verification are not implemented yet.
