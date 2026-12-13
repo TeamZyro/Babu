@@ -1,0 +1,29 @@
+name: Extract project files
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  extract:
+    if: "!contains(github.event.head_commit.message, '[skip extract]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Extract and commit project files
+        run: |
+          set -e
+          unzip -q barnali-love-universe.zip
+          cp -a barnali-love-universe/. .
+          rm -rf barnali-love-universe
+          rm -f barnali-love-universe.zip
+          rm -f .github/workflows/unpack-project.yml
+          rmdir .github/workflows 2>/dev/null || true
+          rmdir .github 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add extracted Barnali Love Universe project files [skip extract]"
+          git push
