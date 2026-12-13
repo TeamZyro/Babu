@@ -7,6 +7,7 @@ import { Gate, Nav, Hero, Gallery, Letters, Reasons, Gift, Countdown, Final, Flo
 import { supabase } from './lib/supabase'
 import AuthScreen from './Auth'
 import WebsiteBuilder from './Builder'
+import PublicSite from './PublicSite'
 
 function Dashboard({ user, onSignOut }) {
   const [sites,setSites]=useState([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[editing,setEditing]=useState(null),[error,setError]=useState('')
@@ -28,6 +29,8 @@ function OriginalTemplate({ onBack }) {
   return <><div className="template-back"><button className="btn btn-ghost" onClick={onBack}>← Back to workspace</button></div><AnimatePresence>{!unlocked&&<Gate key="gate" onUnlock={()=>setUnlocked(true)}/>}</AnimatePresence>{unlocked&&<><Starfield/><Floaters n={20}/><Fliers n={4}/><Nav/><main><Hero m={music}/><Gallery/><Divider/><Letters/><Divider/><Reasons/><Divider/><Gift/><Divider/><Countdown/><Divider/><Final/></main></>}<TapHearts/><div style={{display:unlocked?'block':'none'}}><Player m={music}/></div></>
 }
 export default function App() {
+ const publicMatch=window.location.pathname.match(/^\\/s\\/([^/]+)\\/?$/)
+ if(publicMatch)return <PublicSite slug={decodeURIComponent(publicMatch[1])}/>
  const [session,setSession]=useState(null),[loading,setLoading]=useState(true),[showTemplate,setShowTemplate]=useState(false)
  useEffect(()=>{if(!supabase){setLoading(false);return} supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false)});const {data:listener}=supabase.auth.onAuthStateChange((_event,next)=>{setSession(next);setShowTemplate(false)});return()=>listener.subscription.unsubscribe()},[])
  const signOut=async()=>{await supabase.auth.signOut();setShowTemplate(false)}
