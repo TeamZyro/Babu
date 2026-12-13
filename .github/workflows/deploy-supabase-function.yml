@@ -1,0 +1,30 @@
+name: Deploy Supabase Edge Function
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/supabase-auth-foundation
+    paths:
+      - "supabase/functions/romantic-site/**"
+      - "supabase/config.toml"
+      - ".github/workflows/deploy-supabase-function.yml"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/supabase-auth-foundation
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy romantic-site function
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase functions deploy romantic-site --project-ref aqabfzvanuuzgomlfent
