@@ -30,9 +30,9 @@ function OriginalTemplate({ onBack }) {
 }
 export default function App() {
  const publicMatch=window.location.pathname.match(/^\\/s\\/([^/]+)\\/?$/)
- if(publicMatch)return <PublicSite slug={decodeURIComponent(publicMatch[1])}/>
  const [session,setSession]=useState(null),[loading,setLoading]=useState(true),[showTemplate,setShowTemplate]=useState(false)
  useEffect(()=>{if(!supabase){setLoading(false);return} supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false)});const {data:listener}=supabase.auth.onAuthStateChange((_event,next)=>{setSession(next);setShowTemplate(false)});return()=>listener.subscription.unsubscribe()},[])
+ if(publicMatch)return <PublicSite slug={decodeURIComponent(publicMatch[1])}/>
  const signOut=async()=>{await supabase.auth.signOut();setShowTemplate(false)}
  if(loading)return <div className="auth-loading">Opening your love workspace…</div>
  if(!supabase)return <AuthScreen configurationMissing/>
