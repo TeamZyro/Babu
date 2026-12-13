@@ -131,3 +131,26 @@ button:focus-visible, input:focus-visible { outline:3px solid #b57edc; outline-o
 .env-box svg { z-index:3; }
 .bow { position:absolute; left:50%; top:-22px; width:52px; height:28px; transform:translateX(-50%); background:radial-gradient(circle at 25% 50%,#fff 0 10px,transparent 11px),radial-gradient(circle at 75% 50%,#fff 0 10px,transparent 11px); }
 .gift.open { filter:drop-shadow(0 0 24px rgba(255,120,180,.9)); }
+
+/* Supabase sign-in and workspace shell */
+.auth-shell,.workspace{min-height:100vh;display:grid;place-items:center;padding:1.2rem;box-sizing:border-box}
+.auth-card,.workspace-card{width:min(100%,560px);box-sizing:border-box;padding:clamp(1.4rem,5vw,2.6rem);border:1px solid rgba(255,255,255,.85);border-radius:28px;background:rgba(255,255,255,.72);backdrop-filter:blur(18px);box-shadow:0 18px 60px rgba(170,95,145,.2);text-align:center}
+.auth-heart,.workspace-icon{font-family:serif;font-size:3.2rem;color:#e66fa5;line-height:1;margin-bottom:.5rem}
+.eyebrow{letter-spacing:.18em;font-size:.68rem;font-weight:800;color:#b45d8a;margin:.3rem 0 .7rem}
+.auth-card h1,.workspace-card h1{font-size:clamp(2rem,8vw,3rem)}
+.auth-copy,.workspace-sub{color:#80536d;line-height:1.65;margin:.8rem auto 1.4rem}
+.google-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:.7rem;padding:.85rem 1rem;border:1px solid #eadce4;border-radius:14px;background:#fff;font-weight:800}
+.google-btn:disabled{opacity:.6}.google-mark{font-weight:900;font-size:1.15rem;color:#4285f4}
+.auth-divider{display:flex;align-items:center;gap:.8rem;color:#9a7890;font-size:.8rem;margin:1.25rem 0}
+.auth-divider:before,.auth-divider:after{content:'';height:1px;background:#eadce4;flex:1}
+.auth-form{display:grid;gap:.55rem;text-align:left}.auth-form label{font-size:.85rem;font-weight:800;margin-top:.35rem}
+.auth-form input{box-sizing:border-box;width:100%;border:1px solid #e6d4df;background:#fff;border-radius:12px;padding:.85rem 1rem;color:#5b2a4a;font:inherit}
+.auth-submit{width:100%;margin-top:.65rem}.auth-error,.auth-success{border-radius:12px;padding:.7rem .8rem;font-size:.88rem;line-height:1.5}
+.auth-error{background:#fff0f0;color:#a52c4b}.auth-success{background:#edf9f0;color:#28663b}
+.auth-switch{margin:1.1rem 0 .4rem;font-size:.9rem}.auth-switch button{border:0;background:none;color:#a63d78;font-weight:900;text-decoration:underline}
+.auth-hint{font-size:.75rem;line-height:1.5;color:#987c8e;margin:.8rem 0 0}.env-example{white-space:pre-wrap;text-align:left;overflow-wrap:anywhere;background:#fff;padding:1rem;border-radius:12px;font-size:.78rem;color:#6a3b57}
+.auth-loading{min-height:100vh;display:grid;place-items:center;color:#80536d}
+.workspace-card{width:min(100%,850px);text-align:left}.workspace-top{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.workspace-sub{margin:.7rem 0 1.5rem}.workspace-panel{text-align:center;border:1px solid #f0d9e5;border-radius:22px;padding:2rem 1.2rem;background:rgba(255,255,255,.6)}
+.workspace-panel h2{font-size:2rem}.workspace-panel p{max-width:38rem;margin:1rem auto 1.5rem;line-height:1.7;color:#80536d}
+.workspace-foot{color:#987c8e;text-align:center;font-size:.8rem;margin:1.3rem 0 0}.template-back{position:fixed;z-index:110;top:.8rem;left:.8rem}
