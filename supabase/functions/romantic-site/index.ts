@@ -42,9 +42,17 @@ Deno.serve(async (req) => {
       const { data: userData, error: authError } = await userClient.auth.getUser(token);
       if (authError || !userData.user) return json({ error: "Invalid session" }, 401);
 
+      if (typeof body.siteId !== "string" || !body.siteId) {
+        return json({ error: "Missing website ID. Please reopen the draft and try again." }, 400);
+      }
       const { data: site, error: siteError } = await admin.from("romantic_sites")
-        .select("id,owner_id").eq("id", body.siteId).single();
-      if (siteError || site.owner_id !== userData.user.id) return json({ error: "Website not found" }, 404);
+        .select("id,owner_id").eq("id", body.siteId).maybeSingle();
+      if (siteError) {
+        console.error("Publish site lookup failed:", siteError.message, siteError.code);
+        return json({ error: "Could not verify this website in the database. Check the Edge Function logs." }, 500);
+      }
+      if (!site) return json({ error: "This draft was not found. Go back to My websites and reopen it." }, 404);
+      if (site.owner_id !== userData.user.id) return json({ error: "You do not own this website." }, 403);
 
       if (body.action === "unpublish") {
         const { error } = await admin.from("romantic_sites").update({ is_published: false }).eq("id", site.id);
