@@ -101,6 +101,11 @@ Deno.serve(async (req) => {
         return json({ published: true });
       }
       if (error) throw error;
+      const { data: check } = await db.from("romantic_sites")
+        .select("is_published").eq("id", site.id).maybeSingle();
+      if (!check?.is_published) {
+        return json({ error: "Publish did not save in the database. Please try again." }, 500);
+      }
       return json({ published: true });
     }
 
@@ -115,7 +120,11 @@ Deno.serve(async (req) => {
           .select("id,title,slug,content,is_published")
           .eq("slug", slug).eq("is_published", true).maybeSingle());
       }
-      if (error || !site) return json({ error: "Website not found" }, 404);
+      if (error) {
+        console.error("Public site lookup failed:", error.message, error.code);
+        return json({ error: `Could not open this website (${error.code || "DB"}: ${error.message}).` }, 500);
+      }
+      if (!site) return json({ error: "Website not found" }, 404);
       if (site.visitor_password_hash) {
         const password = typeof body.password === "string" ? body.password : "";
         if (!password) return json({ passwordRequired: true });
