@@ -52,17 +52,28 @@ Deno.serve(async (req) => {
       if (typeof body.siteId !== "string" || !body.siteId) {
         return json({ error: "Missing website ID. Please reopen the draft and try again." }, 400);
       }
-      const { data: site, error: siteError } = await admin.from("romantic_sites")
+      // Prefer the service-role client, but if it cannot read the table
+      // (for example a stale/wrong SUPABASE_SERVICE_ROLE_KEY secret), fall
+      // back to the signed-in owner's client: RLS already restricts it to
+      // their own rows, and the password hash is still computed here.
+      let db = admin;
+      let { data: site, error: siteError } = await db.from("romantic_sites")
         .select("id,owner_id").eq("id", body.siteId).maybeSingle();
       if (siteError) {
+        console.error("Publish site lookup failed with service role:", siteError.message, siteError.code);
+        db = userClient;
+        ({ data: site, error: siteError } = await db.from("romantic_sites")
+          .select("id,owner_id").eq("id", body.siteId).maybeSingle());
+      }
+      if (siteError) {
         console.error("Publish site lookup failed:", siteError.message, siteError.code);
-        return json({ error: "Could not verify this website in the database. Check the Edge Function logs." }, 500);
+        return json({ error: `Could not verify this website in the database (${siteError.code || "DB"}: ${siteError.message}).` }, 500);
       }
       if (!site) return json({ error: "This draft was not found. Go back to My websites and reopen it." }, 404);
       if (site.owner_id !== userData.user.id) return json({ error: "You do not own this website." }, 403);
 
       if (body.action === "unpublish") {
-        const { error } = await admin.from("romantic_sites").update({ is_published: false }).eq("id", site.id);
+        const { error } = await db.from("romantic_sites").update({ is_published: false }).eq("id", site.id);
         if (error) throw error;
         return json({ published: false });
       }
@@ -74,7 +85,7 @@ Deno.serve(async (req) => {
         const salt = crypto.getRandomValues(new Uint8Array(16));
         passwordFields = { visitor_password_salt: b64(salt), visitor_password_hash: await hashPassword(password, salt) };
       }
-      const { error } = await admin.from("romantic_sites")
+      const { error } = await db.from("romantic_sites")
         .update({ is_published: true, ...passwordFields, updated_at: new Date().toISOString() })
         .eq("id", site.id);
       if (error && missingPasswordColumns(error)) {
@@ -83,7 +94,7 @@ Deno.serve(async (req) => {
         }
         // No visitor password requested, so publishing can still succeed
         // before publishing.sql has been run.
-        const { error: retryError } = await admin.from("romantic_sites")
+        const { error: retryError } = await db.from("romantic_sites")
           .update({ is_published: true, updated_at: new Date().toISOString() })
           .eq("id", site.id);
         if (retryError) throw retryError;
