@@ -23,6 +23,13 @@ function equal(a: string, b: string) {
   return diff === 0;
 }
 
+
+// publishing.sql adds the visitor-password columns. Until it has been run,
+// PostgREST rejects any query that names them, which used to surface in the
+// browser only as "Edge Function returned a non-2xx status code".
+const missingPasswordColumns = (error: { code?: string; message?: string } | null) =>
+  !!error && (error.code === "PGRST204" || (error.message || "").includes("visitor_password"));
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -70,6 +77,18 @@ Deno.serve(async (req) => {
       const { error } = await admin.from("romantic_sites")
         .update({ is_published: true, ...passwordFields, updated_at: new Date().toISOString() })
         .eq("id", site.id);
+      if (error && missingPasswordColumns(error)) {
+        if (password) {
+          return json({ error: "Visitor password setup is incomplete. Run supabase/publishing.sql in the Supabase SQL Editor, then publish again." }, 500);
+        }
+        // No visitor password requested, so publishing can still succeed
+        // before publishing.sql has been run.
+        const { error: retryError } = await admin.from("romantic_sites")
+          .update({ is_published: true, updated_at: new Date().toISOString() })
+          .eq("id", site.id);
+        if (retryError) throw retryError;
+        return json({ published: true });
+      }
       if (error) throw error;
       return json({ published: true });
     }
@@ -77,9 +96,14 @@ Deno.serve(async (req) => {
     if (body.action === "get") {
       const slug = String(body.slug || "").slice(0, 100);
       if (!slug) return json({ error: "Website not found" }, 404);
-      const { data: site, error } = await admin.from("romantic_sites")
+      let { data: site, error } = await admin.from("romantic_sites")
         .select("id,title,slug,content,is_published,visitor_password_salt,visitor_password_hash")
         .eq("slug", slug).eq("is_published", true).maybeSingle();
+      if (error && missingPasswordColumns(error)) {
+        ({ data: site, error } = await admin.from("romantic_sites")
+          .select("id,title,slug,content,is_published")
+          .eq("slug", slug).eq("is_published", true).maybeSingle());
+      }
       if (error || !site) return json({ error: "Website not found" }, 404);
       if (site.visitor_password_hash) {
         const password = typeof body.password === "string" ? body.password : "";

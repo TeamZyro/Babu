@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
+import { functionErrorMessage } from './lib/functionError'
 
 export default function PublicSite({ slug }) {
   const [site,setSite]=useState(null),[password,setPassword]=useState(''),[required,setRequired]=useState(false),[invalid,setInvalid]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[musicBlocked,setMusicBlocked]=useState(false),[playing,setPlaying]=useState(false)
@@ -7,7 +8,7 @@ export default function PublicSite({ slug }) {
   const load=async(pw='')=>{
     setLoading(true);setError('')
     const {data,error:fnError}=await supabase.functions.invoke('romantic-site',{body:{action:'get',slug,password:pw}})
-    if(fnError){setError(fnError.message||'Could not open this love story.');setLoading(false);return}
+    if(fnError){setError(await functionErrorMessage(fnError,'Could not open this love story.'));setLoading(false);return}
     if(data?.passwordRequired){setRequired(true);setInvalid(!!data.invalidPassword);setLoading(false);return}
     if(data?.site){setSite(data.site);setRequired(false);setInvalid(false)}else setError(data?.error||'This website is unavailable.')
     setLoading(false)
