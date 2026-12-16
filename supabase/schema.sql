@@ -38,3 +38,9 @@ create policy "Owners can delete their own romantic sites"
   using (auth.uid() = owner_id);
 
 create index if not exists romantic_sites_owner_id_idx on public.romantic_sites(owner_id);
+
+-- The Edge Function reads/writes this table with the service role, which
+-- bypasses RLS but still needs table privileges. Without this grant every
+-- publish/public-link request fails with 42501 permission denied.
+grant all privileges on table public.romantic_sites to service_role;
+grant select, insert, update, delete on table public.romantic_sites to authenticated;
