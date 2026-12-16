@@ -55,3 +55,10 @@ After running `supabase/schema.sql`, run `supabase/builder-storage.sql` in Supab
 - Visitor password protection is intentionally not stored in browser code. Before publishing, add server-side password hashing/verification and a controlled public read endpoint (for example, a Supabase Edge Function).
 - The original Barnali template remains available as a separate preview and has not been replaced by the builder.
 - Configure `.env.local` locally from `.env.example`; never commit it.
+
+Current Supabase project: `Babu` in TeamZyro's Org (Mumbai), ref `haegsvgjzfwnhbyganms`.
+The old project is no longer used. Database setup SQL is in `supabase/schema.sql`,
+`supabase/publishing.sql` and `supabase/builder-storage.sql` (run all three once in the
+SQL Editor for a fresh project). The `romantic-site` Edge Function must be deployed
+with JWT verification off. Frontend env: `VITE_SUPABASE_URL=https://haegsvgjzfwnhbyganms.supabase.co`
+and `VITE_SUPABASE_ANON_KEY` set to the project's publishable key.
