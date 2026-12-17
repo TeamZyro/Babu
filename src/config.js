@@ -5,11 +5,18 @@
 // to anyone who inspects the site's JavaScript. See README.md.
 
 const config = {
+  type: 'love', // 'love' (Love Museum) | 'birthday' (Birthday Surprise)
   name: 'Babu',
   creatorName: '', // sender ka naam — museum chat me yahi dikhta hai
   password: '1310',
   hint: '',
   signOff: 'Only Yours.',
+  // Birthday Surprise fields
+  age: '',
+  birthdayDate: '',
+  theme: 'pink-gold',
+  welcomeMessage: '',
+  giftMessage: '',
 
   // Put images in /public/photos and use paths like '/photos/1.jpg'.
   // Leave src empty to show a "your photo goes here" placeholder.
@@ -79,7 +86,17 @@ const config = {
 // automatically shows the creator's name, photos, letters, etc.
 export function applyDesign(design) {
   if (!design || typeof design !== 'object') return config
+  config.type = design.type === 'birthday' ? 'birthday' : 'love'
   if (typeof design.name === 'string' && design.name.trim()) config.name = design.name.trim()
+  if (design.age === '' || design.age == null) config.age = ''
+  else if (Number.isFinite(Number(design.age))) config.age = Number(design.age)
+  if (typeof design.birthdayDate === 'string') config.birthdayDate = design.birthdayDate.slice(0, 40)
+  if (typeof design.theme === 'string' &&
+      ['pink-gold', 'purple-party', 'blue-sky', 'rainbow'].includes(design.theme)) {
+    config.theme = design.theme
+  }
+  if (typeof design.welcomeMessage === 'string') config.welcomeMessage = design.welcomeMessage.slice(0, 500)
+  if (typeof design.giftMessage === 'string') config.giftMessage = design.giftMessage.slice(0, 500)
   if (typeof design.creatorName === 'string') config.creatorName = design.creatorName.trim().slice(0, 60)
   if (typeof design.password === 'string' && design.password) config.password = design.password
   if (typeof design.hint === 'string') config.hint = design.hint

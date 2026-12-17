@@ -169,7 +169,21 @@ function cleanDesign(raw) {
     throw new ApiError(400, 'Meeting date is not valid.')
   }
 
+  const type = raw.type === 'birthday' ? 'birthday' : 'love'
+  let age = ''
+  if (raw.age !== undefined && raw.age !== null && raw.age !== '') {
+    age = Number(raw.age)
+    if (!Number.isInteger(age) || age < 1 || age > 120) {
+      throw new ApiError(400, 'Age is not valid.')
+    }
+  }
+  const birthdayDate = str(raw.birthdayDate, 40, 'Birthday date')
+  if (birthdayDate && Number.isNaN(Date.parse(birthdayDate))) {
+    throw new ApiError(400, 'Birthday date is not valid.')
+  }
+
   const design = {
+    type,
     name,
     creatorName: str(raw.creatorName, 60, 'Your name').trim(),
     password,
@@ -179,6 +193,11 @@ function cleanDesign(raw) {
     letters,
     reasons,
     meetingDate,
+    age,
+    birthdayDate,
+    theme: ['pink-gold', 'purple-party', 'blue-sky', 'rainbow'].includes(raw.theme) ? raw.theme : 'pink-gold',
+    welcomeMessage: str(raw.welcomeMessage, 500, 'Welcome message'),
+    giftMessage: str(raw.giftMessage, 500, 'Gift message'),
     music: ['piano', 'musicbox', 'violin', 'lofi', 'none'].includes(raw.music) ? raw.music : 'piano',
     musicFile: validateMusicFile(raw.musicFile),
     musicName: str(raw.musicName, 120, 'Music name'),

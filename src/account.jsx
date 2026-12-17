@@ -14,6 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiUrl, shareLink, appPath } from './routing'
 import { Fliers, Starfield } from './decor'
 import { Floaters } from './components'
+import { BirthdayCardArt } from './birthday'
 
 const SETUP_MSG = 'Login is still being set up — you can still create a link without logging in 💖'
 
@@ -365,8 +366,8 @@ const LINK_TYPES = [
     desc: 'Scratch photos, love letters, a 3D museum to walk through together, and a propose moment at the end.',
   },
   {
-    id: 'birthday', emoji: '🎂', title: 'Birthday Surprise', active: false, from: '#ffe3a3', to: '#ffb3c7',
-    desc: 'A birthday celebration link with wishes, photos and cake.',
+    id: 'birthday', emoji: '🎂', title: 'Birthday Surprise', active: true,
+    desc: 'A birthday party in a link — blow out the cake candles, scratch photos, open wishes and a gift, and pop balloons full of lovely words.',
   },
   {
     id: 'friendship', emoji: '🤝', title: 'Friendship Link', active: false, from: '#b8e6c9', to: '#a8d8f9',
@@ -408,10 +409,12 @@ export function DashboardPage({ account, basePath, navigate, onCreate, onOpenDra
           {LINK_TYPES.map((t) => (
             <button key={t.id} type="button" disabled={!t.active}
               className={'type-card' + (t.active ? '' : ' type-soon')}
-              onClick={() => t.active && onCreate()}>
-              {t.active
+              onClick={() => t.active && onCreate(t.id)}>
+              {t.id === 'love'
                 ? <MuseumCardArt />
-                : <SoonCardArt emoji={t.emoji} from={t.from} to={t.to} />}
+                : t.id === 'birthday'
+                  ? <BirthdayCardArt />
+                  : <SoonCardArt emoji={t.emoji} from={t.from} to={t.to} />}
               <b>{t.emoji} {t.title}</b>
               <small>{t.desc}</small>
               {t.active
@@ -430,8 +433,13 @@ export function DashboardPage({ account, basePath, navigate, onCreate, onOpenDra
 }
 
 // ---------- drafts (romantic_sites) ----------
-const draftTitle = (design) =>
-  design?.name?.trim() ? `Surprise for ${design.name.trim()}` : 'Untitled draft'
+const draftTitle = (design) => {
+  const name = design?.name?.trim()
+  if (design?.type === 'birthday') return name ? `🎂 Birthday for ${name}` : '🎂 Birthday draft'
+  return name ? `Surprise for ${name}` : 'Untitled draft'
+}
+export const draftType = (draft) =>
+  draft?.content?.design?.type === 'birthday' ? 'birthday' : 'love'
 
 const designBytes = (design) => new Blob([JSON.stringify(design || {})]).size
 
@@ -460,6 +468,7 @@ export async function saveDraft(account, { id, design, published }) {
     data = res.data
   }
   logActivity(client, account.user, published?.publishedId ? 'publish_link' : 'save_draft', {
+    type: design?.type === 'birthday' ? 'birthday' : 'love',
     draftId: data.id,
     title: data.title,
     recipient: design?.name || '',
@@ -536,7 +545,7 @@ export function DraftList({ account, basePath, onOpen }) {
         {error && <p className="creator-error" role="alert">{error}</p>}
         {drafts === null && !error && <p className="account-copy">Loading drafts…</p>}
         {drafts !== null && drafts.length === 0 && (
-          <p className="account-copy">No drafts yet. Create a Love Museum Link and tap “Save draft” inside it 💖</p>
+          <p className="account-copy">No drafts yet. Create a Love Museum or Birthday Surprise link and tap “Save draft” inside it 💖</p>
         )}
         <div className="draft-list">
           {(drafts || []).map((draft) => {
@@ -548,6 +557,9 @@ export function DraftList({ account, basePath, onOpen }) {
               <div className="draft-item" key={draft.id}>
                 <div className="draft-head">
                   <b>{draft.title}</b>
+                  <span className="draft-badge draft-type-badge">
+                    {draftType(draft) === 'birthday' ? '🎂 Birthday' : '💌 Love Museum'}
+                  </span>
                   {draft.is_published && link
                     ? <span className="draft-badge">Live 💖</span>
                     : <span className="draft-badge draft-badge-dim">Draft</span>}
@@ -568,7 +580,9 @@ export function DraftList({ account, basePath, onOpen }) {
                       </button>
                       <a className="btn btn-ghost account-btn" style={{ textDecoration: 'none' }}
                         target="_blank" rel="noreferrer"
-                        href={`https://wa.me/?text=${encodeURIComponent(`I have a little surprise for you 💖\n${link}\nYou will find the hint at the gate… 😉`)}`}>
+                        href={`https://wa.me/?text=${encodeURIComponent(draftType(draft) === 'birthday'
+                          ? `Happy Birthday! 🎂 I made a little surprise for you 🎉\n${link}\nYou will find the hint at the gate… 😉`
+                          : `I have a little surprise for you 💖\n${link}\nYou will find the hint at the gate… 😉`)}`}>
                         WhatsApp
                       </a>
                     </>

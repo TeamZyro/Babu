@@ -7,13 +7,13 @@ import { Fliers, Starfield } from './decor'
 import { MUSIC_PRESETS, startMusic, startUploadMusic, stopMusic } from './automusic'
 import { AccountBar, saveDraft, logActivity } from './account'
 
-const MAX_PHOTOS = 10
+export const MAX_PHOTOS = 10
 const MAX_LETTERS = 10
-const MAX_MUSIC_BYTES = 6 * 1024 * 1024 // 6 MB
+export const MAX_MUSIC_BYTES = 6 * 1024 * 1024 // 6 MB
 
 // Resize/compress an uploaded photo in the browser so the design stays
 // small enough for MongoDB: max ~900px on the long side, JPEG.
-function compressPhoto(file) {
+export function compressPhoto(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file)
     const img = new Image()
@@ -159,6 +159,7 @@ export function Creator({ basePath, account, navigate, initialDraft }) {
   }
 
   const buildDesign = () => ({
+    type: 'love',
     name: name.trim(),
     creatorName: creatorName.trim(),
     password: password.trim(),

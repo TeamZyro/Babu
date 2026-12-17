@@ -39,8 +39,12 @@ export function Gate({ onUnlock, createHref }) {
         {!ok ? (
           <form onSubmit={submit} key={tick} className={err ? 'shake' : ''}>
             <div className="big-heart" style={{ display: 'inline-block' }}><Heart /></div>
-            <h1 style={{ fontSize: '1.9rem' }}>A little surprise is waiting for you, {cfg.name}...</h1>
-            <p>Enter your special key to unlock our little world.</p>
+            <h1 style={{ fontSize: '1.9rem' }}>{cfg.type === 'birthday'
+              ? `A birthday surprise is waiting for you, ${cfg.name}! 🎂`
+              : `A little surprise is waiting for you, ${cfg.name}...`}</h1>
+            <p>{cfg.type === 'birthday'
+              ? 'Enter your special key to start the party.'
+              : 'Enter your special key to unlock our little world.'}</p>
             {cfg.hint && <p style={{ fontWeight: 700 }}>💡 Hint: {cfg.hint}</p>}
             <input type="password" inputMode="numeric" autoComplete="off" value={pw}
               onChange={(e) => { setPw(e.target.value); setErr(false) }} aria-label="Secret key" placeholder="••••" />
@@ -55,7 +59,9 @@ export function Gate({ onUnlock, createHref }) {
         ) : (
           <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
             <div className="big-heart" style={{ display: 'inline-block' }}><Heart /></div>
-            <h1 style={{ fontSize: '1.9rem' }}>Welcome to your little universe, {cfg.name}! ❤️</h1>
+            <h1 style={{ fontSize: '1.9rem' }}>{cfg.type === 'birthday'
+              ? `Happy Birthday, ${cfg.name}! 🎉`
+              : `Welcome to your little universe, ${cfg.name}! ❤️`}</h1>
           </motion.div>
         )}
       </div>

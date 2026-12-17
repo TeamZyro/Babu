@@ -4,6 +4,7 @@ import { Heart as HeartIcon } from 'lucide-react'
 import cfg, { applyDesign } from './config'
 import { parseRoute, apiUrl, appPath } from './routing'
 import { Creator } from './creator'
+import { BirthdayCreator, BIRTHDAY_STEPS, BirthdayScreen } from './birthday'
 import { useAccount, LoginPage, DashboardPage } from './account'
 import { AdminPage } from './admin'
 import { startMusic, startUploadMusic, toggleMusic } from './automusic'
@@ -51,12 +52,13 @@ export default function App() {
       navigate(account.user ? '/dashboard' : '/login', { replace: true })
     } else if ((route.mode === 'dashboard' || route.mode === 'admin') && !account.user) {
       navigate('/login', { replace: true })
-    } else if (route.mode === 'creator' && !account.user && !route.guest) {
+    } else if ((route.mode === 'creator' || route.mode === 'birthday-creator') && !account.user && !route.guest) {
       navigate('/login', { replace: true })
     }
   }, [route.mode, route.guest, account.ready, account.user, navigate])
   // recipient links must load their design before the journey renders
   const [designState, setDesignState] = useState(route.mode === 'recipient' ? 'loading' : 'ready')
+  const [designType, setDesignType] = useState('love')
   const [unlocked, setUnlocked] = useState(false)
   const [musicOn, setMusicOn] = useState(true)
   const [step, setStep] = useState(0)
@@ -72,15 +74,19 @@ export default function App() {
         if (res.status === 404) { setDesignState('notfound'); return }
         if (!res.ok || !data.design) { setDesignState('error'); return }
         applyDesign(data.design)
-        document.title = `${cfg.name}'s Little Love Universe`
+        setDesignType(cfg.type)
+        document.title = cfg.type === 'birthday'
+          ? `Happy Birthday, ${cfg.name}! 🎂`
+          : `${cfg.name}'s Little Love Universe`
         setDesignState('ready')
       })
       .catch(() => { if (alive) setDesignState('error') })
     return () => { alive = false }
   }, [route])
 
+  const steps = designType === 'birthday' ? BIRTHDAY_STEPS : STEPS
   const go = (n) => {
-    const next = Math.max(0, Math.min(STEPS.length - 1, n))
+    const next = Math.max(0, Math.min(steps.length - 1, n))
     setDir(next >= step ? 1 : -1)
     setStep(next)
   }
@@ -106,7 +112,7 @@ export default function App() {
   if (route.mode !== 'recipient') {
     if (!account.ready || route.mode === 'home'
       || ((route.mode === 'dashboard' || route.mode === 'admin') && !account.user)
-      || (route.mode === 'creator' && !account.user && !route.guest)) {
+      || ((route.mode === 'creator' || route.mode === 'birthday-creator') && !account.user && !route.guest)) {
       return (
         <div className="gate">
           <Floaters n={18} />
@@ -128,11 +134,23 @@ export default function App() {
       return (
         <>
           <DashboardPage account={account} basePath={route.basePath} navigate={navigate}
-            onCreate={() => { setEditingDraft(null); navigate('/create') }}
+            onCreate={(type) => {
+              setEditingDraft(null)
+              navigate(type === 'birthday' ? '/create-birthday' : '/create')
+            }}
             onOpenDraft={(draft) => {
               setEditingDraft({ id: draft.id, design: draft.content?.design })
-              navigate('/create')
+              navigate(draft.content?.design?.type === 'birthday' ? '/create-birthday' : '/create')
             }} />
+          <TapHearts />
+        </>
+      )
+    }
+    if (route.mode === 'birthday-creator') {
+      return (
+        <>
+          <BirthdayCreator key={editingDraft?.id || 'new-birthday'} basePath={route.basePath}
+            account={account} navigate={navigate} initialDraft={editingDraft} />
           <TapHearts />
         </>
       )
@@ -173,7 +191,12 @@ export default function App() {
     )
   }
 
-  const screens = [
+  const screens = designType === 'birthday'
+    ? BIRTHDAY_STEPS.map((s) => (
+      <BirthdayScreen key={s.id} stepId={s.id}
+        onNext={() => go(1)} onRestart={() => go(0)} />
+    ))
+    : [
     <Hero key="home" onNext={() => go(1)} />,
     <Gallery key="memories" />,
     <Letters key="letters" />,
@@ -181,7 +204,7 @@ export default function App() {
     <Gift key="gift" />,
     <Countdown key="countdown" />,
     <Suspense key="museum" fallback={<section className="sec" style={{ textAlign: 'center' }}><h2>🏛️ The museum is opening…</h2><p className="sub">Just a second, the doors to my heart are opening 💖</p></section>}>
-      <Museum onDone={() => go(STEPS.length - 1)} onBack={() => go(STEPS.length - 3)} />
+      <Museum onDone={() => go(steps.length - 1)} onBack={() => go(steps.length - 3)} />
     </Suspense>,
     <Final key="final" onRestart={() => go(0)} />,
   ]
@@ -206,11 +229,11 @@ export default function App() {
               {musicOn ? '🎵' : '🔇'}<span>Music</span>
             </button>
           )}
-          {STEPS[step].id !== 'museum' && (
+          {steps[step].id !== 'museum' && (
           <div className="journey-bar glass" role="navigation" aria-label="Journey progress">
-            <span className="journey-step">Step {step + 1} of {STEPS.length} · {STEPS[step].label}</span>
+            <span className="journey-step">Step {step + 1} of {steps.length} · {steps[step].label}</span>
             <span className="journey-dots">
-              {STEPS.map((s, i) => (
+              {steps.map((s, i) => (
                 <button
                   key={s.id}
                   className={'jdot' + (i === step ? ' active' : i < step ? ' done' : '')}
@@ -225,7 +248,7 @@ export default function App() {
           <main className="journey-main">
             <AnimatePresence mode="wait" custom={dir}>
               <motion.div
-                key={STEPS[step].id}
+                key={steps[step].id}
                 initial={{ opacity: 0, x: 70 * dir, scale: 0.98 }}
                 animate={{ opacity: 1, x: 0, scale: 1 }}
                 exit={{ opacity: 0, x: -70 * dir, scale: 0.98 }}
@@ -235,14 +258,14 @@ export default function App() {
               </motion.div>
             </AnimatePresence>
           </main>
-          {STEPS[step].id !== 'museum' && (
+          {steps[step].id !== 'museum' && (
           <div className="journey-nav">
             <button className="btn btn-ghost" onClick={() => go(step - 1)} disabled={step === 0}>
               ← Back
             </button>
-            {step < STEPS.length - 1 ? (
+            {step < steps.length - 1 ? (
               <button className="btn" onClick={() => go(step + 1)}>
-                {step === STEPS.length - 2 ? 'Last page ❤️' : 'Next →'}
+                {step === steps.length - 2 ? (designType === 'birthday' ? 'Celebrate 🎉' : 'Last page ❤️') : 'Next →'}
               </button>
             ) : (
               <button className="btn" onClick={() => go(0)}>Start again ↺</button>

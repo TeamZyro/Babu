@@ -644,3 +644,189 @@ button:focus-visible, input:focus-visible { outline:3px solid #b57edc; outline-o
   .admin-stat { padding:.45rem .3rem; }
   .admin-stat b { font-size:1.15rem; }
 }
+
+/* ===== Birthday Surprise type ===== */
+.draft-head { flex-wrap:wrap; }
+.draft-type-badge { color:#8a2458; background:linear-gradient(135deg,#ffe3a3,#ffd6e8); }
+.bd-sec { text-align:center; overflow:visible; }
+.bd-bunting { position:absolute; top:-.4rem; left:0; right:0; width:100%; height:44px; pointer-events:none; z-index:0; }
+.bd-sec > *:not(.bd-bunting):not(.bd-confetti):not(.bd-balloons) { position:relative; z-index:2; }
+.bd-title { font-size:clamp(2.4rem,9vw,4.2rem); line-height:1.08; margin:.4rem 0; }
+.bd-cake-emoji { font-size:4.6rem; line-height:1.1; animation:bd-bounce 1.6s ease-in-out infinite;
+  filter:drop-shadow(0 14px 22px rgba(194,24,91,.35)); }
+@keyframes bd-bounce { 0%,100%{transform:translateY(0) rotate(-3deg)} 50%{transform:translateY(-14px) rotate(3deg)} }
+.bd-age-badge { display:inline-block; font-weight:900; color:#fff; margin:.4rem 0;
+  background:linear-gradient(135deg,var(--bd-a),var(--bd-c)); border:2px solid #fff;
+  padding:.45rem 1.1rem; border-radius:999px; box-shadow:0 10px 24px rgba(194,24,91,.35);
+  animation:beat 1.8s infinite; }
+.bd-lead { max-width:32rem; margin:1rem auto; font-size:1.14rem; line-height:1.65; white-space:pre-line; }
+.bd-from { font-family:'Cormorant Garamond',serif; font-style:italic; font-size:1.35rem; margin:1rem 0 1.4rem; }
+.bd-big-btn { font-size:1.12rem; padding:1rem 2rem; background:linear-gradient(135deg,var(--bd-a),var(--bd-c));
+  box-shadow:0 12px 30px rgba(194,24,91,.4); }
+.bd-btn-row { display:flex; flex-direction:column; align-items:center; gap:.8rem; margin-top:1.2rem; }
+.bd-wish-done { font-weight:900; font-size:1.25rem; color:var(--bd-deep); margin:.6rem 0; }
+
+/* confetti rain */
+.bd-confetti { position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:55; }
+.bd-confetti i { position:absolute; top:-4vh; opacity:0; animation-name:bd-confetti-fall;
+  animation-timing-function:cubic-bezier(.2,.6,.4,1); animation-fill-mode:forwards; }
+@keyframes bd-confetti-fall {
+  0%{transform:translate3d(0,-4vh,0) rotate(0); opacity:1}
+  85%{opacity:1}
+  100%{transform:translate3d(var(--drift),108vh,0) rotate(720deg); opacity:0}
+}
+
+/* floating party balloons (welcome/final backdrop) */
+.bd-balloons { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0; }
+.bd-balloon-float { position:absolute; bottom:-16%; display:flex; flex-direction:column; align-items:center;
+  opacity:.9; animation:bd-float-up linear infinite; }
+.bd-balloon-float i { display:block; border-radius:50% 50% 50% 50%/55% 55% 45% 45%;
+  box-shadow:inset -8px -10px 18px rgba(0,0,0,.14), 0 14px 24px rgba(120,40,90,.22); }
+.bd-balloon-float em { width:2px; height:56px; background:repeating-linear-gradient(180deg,#b08968 0 5px,transparent 5px 9px); }
+@keyframes bd-float-up {
+  0%{transform:translateY(0) rotate(-3deg)}
+  50%{transform:translateY(-46vh) rotate(3deg)}
+  100%{transform:translateY(-96vh) rotate(-3deg)}
+}
+
+/* cake */
+.bd-cake { position:relative; width:min(86vw,340px); margin:2.6rem auto 1.4rem; padding-top:2.2rem; }
+.bd-cake-topper { position:absolute; top:-.6rem; left:50%; transform:translateX(-50%) rotate(-4deg); z-index:4;
+  font-family:'Cormorant Garamond',serif; font-weight:700; font-size:2.5rem; color:#fff;
+  background:linear-gradient(135deg,var(--bd-a),var(--bd-c)); border:3px solid #fff; border-radius:50%;
+  width:4.2rem; height:4.2rem; display:grid; place-items:center;
+  box-shadow:0 14px 30px rgba(194,24,91,.45); animation:beat 1.8s infinite; }
+.bd-candles { position:relative; z-index:3; display:flex; justify-content:center; gap:.55rem;
+  margin-bottom:-.35rem; padding:0 2.4rem; }
+.bd-candle { position:relative; width:13px; height:52px; border-radius:6px 6px 3px 3px; flex:none;
+  box-shadow:inset -3px 0 5px rgba(0,0,0,.16); }
+.bd-flame { position:absolute; left:50%; top:-24px; width:15px; height:24px; margin-left:-7.5px;
+  background:radial-gradient(circle at 50% 78%, #fff8d6 0 26%, #ffd166 45%, #ff8c42 78%, rgba(255,120,40,0) 100%);
+  border-radius:50% 50% 50% 50%/62% 62% 38% 38%; transform-origin:50% 100%;
+  animation:bd-flicker .32s ease-in-out infinite alternate;
+  filter:drop-shadow(0 0 12px rgba(255,176,32,.95)); }
+@keyframes bd-flicker { from{transform:scale(1) rotate(-4deg)} to{transform:scale(1.14,1.22) rotate(5deg)} }
+.bd-smoke { position:absolute; left:50%; top:-30px; width:10px; height:30px; margin-left:-5px;
+  border-radius:50%; background:radial-gradient(circle,rgba(120,110,125,.55),transparent 70%);
+  animation:bd-smoke-rise 1.8s ease-out forwards; }
+@keyframes bd-smoke-rise { 0%{transform:translateY(8px) scale(.6); opacity:.9}
+  100%{transform:translateY(-30px) translateX(10px) scale(1.7); opacity:0} }
+.bd-tier { position:relative; margin:0 auto; border-radius:16px; display:flex; align-items:center;
+  justify-content:center; gap:.7rem; color:#fff; box-shadow:0 16px 30px rgba(140,50,100,.28),
+  inset 0 -14px 22px rgba(0,0,0,.13), inset 0 10px 16px rgba(255,255,255,.35); }
+.bd-tier em { font-style:normal; font-size:1.25rem; filter:drop-shadow(0 3px 5px rgba(90,20,60,.35)); }
+.bd-tier-top { width:62%; height:74px; z-index:2; }
+.bd-tier-mid { width:82%; height:82px; margin-top:-8px; z-index:1; }
+.bd-tier-base { width:100%; height:92px; margin-top:-8px; }
+.bd-tier-base b { font-family:'Cormorant Garamond',serif; font-size:1.45rem; font-style:italic;
+  text-shadow:0 2px 10px rgba(90,20,60,.5); padding:0 .6rem; }
+.bd-icing { position:absolute; top:0; left:0; right:0; height:24px; border-radius:16px 16px 0 0;
+  background:
+    radial-gradient(circle at 10% 0, #fff 0 13px, transparent 14px),
+    radial-gradient(circle at 30% 0, #fff 0 17px, transparent 18px),
+    radial-gradient(circle at 52% 0, #fff 0 13px, transparent 14px),
+    radial-gradient(circle at 72% 0, #fff 0 18px, transparent 19px),
+    radial-gradient(circle at 92% 0, #fff 0 13px, transparent 14px),
+    linear-gradient(180deg,#fff,rgba(255,255,255,.25));
+  opacity:.96; }
+.bd-plate { width:112%; margin:.55rem 0 0 -6%; height:22px; border-radius:50%;
+  background:radial-gradient(ellipse at center,#fff 0 55%,#f3c6dc 78%,#dfa7c6 100%);
+  box-shadow:0 18px 28px rgba(140,50,100,.3); }
+
+/* wishes */
+.bd-wish-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:1rem; }
+.bd-wish-card { transform:rotate(var(--r)); border:2px solid rgba(255,255,255,.9); cursor:pointer;
+  padding:1.4rem .9rem 1.1rem; display:flex; flex-direction:column; align-items:center; gap:.45rem;
+  font:inherit; color:var(--plum); transition:transform .25s, box-shadow .25s;
+  background:linear-gradient(160deg,rgba(255,255,255,.85),var(--bd-soft)); }
+.bd-wish-card:hover { transform:rotate(0) translateY(-5px) scale(1.03);
+  box-shadow:0 18px 36px rgba(194,24,91,.3); }
+.bd-wish-icon { font-size:2.7rem; line-height:1.1; animation:bd-bounce 2.2s ease-in-out infinite; }
+.bd-wish-card b { font-size:1.02rem; line-height:1.35; }
+.bd-wish-card small { opacity:.65; font-weight:700; }
+.bd-letter { border-top:8px solid var(--bd-a); }
+
+/* gift */
+.bd-gift-page .gift { width:min(58vw,210px); margin-top:2.2rem; }
+.bd-gift .lid { height:52px; background:linear-gradient(135deg,var(--bd-a),var(--bd-c)); }
+.bd-gift .body { height:132px; background:linear-gradient(180deg,var(--bd-b),var(--bd-a)); }
+.bd-gift:not(.open) { animation:bd-gift-wiggle 1.8s ease-in-out infinite; }
+@keyframes bd-gift-wiggle { 0%,100%{transform:rotate(-2deg)} 50%{transform:rotate(2deg) translateY(-4px)} }
+.bd-gift-burst { position:absolute; left:50%; top:6px; z-index:3; pointer-events:none; }
+.bd-gift-burst i { position:absolute; font-style:normal; font-size:1.7rem; opacity:0;
+  animation:burst 1.5s ease-out forwards; }
+.bd-gift-photos { display:flex; justify-content:center; gap:.7rem; flex-wrap:wrap; margin:1.4rem 0 .4rem; }
+.bd-gift-photos img { width:min(38vw,150px); aspect-ratio:1; object-fit:cover; border:6px solid #fff;
+  border-bottom-width:22px; border-radius:6px; transform:rotate(var(--r));
+  box-shadow:0 16px 32px rgba(140,50,100,.35); }
+.bd-gift-msg { padding:1.4rem; font-family:'Cormorant Garamond',serif; font-style:italic;
+  font-size:1.55rem; line-height:1.5; max-width:30rem; margin:1.3rem auto 0; white-space:pre-line;
+  background:linear-gradient(160deg,rgba(255,255,255,.85),var(--bd-soft)); }
+
+/* balloon pop */
+.bd-pop-count { font-weight:900; color:var(--bd-deep); margin:-.6rem 0 1.2rem; }
+.bd-pop-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(138px,1fr)); gap:1rem; }
+.bd-pop { min-height:158px; border:0; background:none; font:inherit; color:var(--plum);
+  display:grid; place-items:center; padding:.4rem; -webkit-tap-highlight-color:transparent; }
+.bd-pop-balloon { position:relative; width:92px; height:112px; display:block;
+  border-radius:50% 50% 50% 50%/55% 55% 45% 45%;
+  box-shadow:inset -12px -14px 24px rgba(0,0,0,.16), 0 18px 30px rgba(120,40,90,.3);
+  animation:bd-balloon-bob 2.4s ease-in-out infinite; transition:transform .15s; }
+.bd-pop:hover .bd-pop-balloon { transform:scale(1.07); }
+.bd-pop:active .bd-pop-balloon { transform:scale(.92); }
+.bd-pop-balloon i { position:absolute; left:50%; bottom:-13px; margin-left:-6px;
+  border:6px solid transparent; border-bottom:0; border-top:11px solid rgba(90,50,80,.55); }
+.bd-pop-balloon::after { content:''; position:absolute; left:50%; top:calc(100% + 12px);
+  width:2px; height:34px; background:repeating-linear-gradient(180deg,#b08968 0 5px,transparent 5px 9px); }
+@keyframes bd-balloon-bob { 0%,100%{transform:translateY(0) rotate(-2.5deg)} 50%{transform:translateY(-11px) rotate(2.5deg)} }
+.bd-pop-word { display:block; font-weight:800; line-height:1.45; padding:1rem .8rem; border-radius:18px;
+  background:linear-gradient(160deg,#fff,var(--bd-soft)); border:2px dashed var(--bd-a);
+  box-shadow:0 12px 26px rgba(194,24,91,.22); }
+.bd-final-msg { white-space:pre-line; font-family:'Cormorant Garamond',serif;
+  font-size:clamp(1.35rem,4.8vw,1.95rem); line-height:1.6; max-width:34rem; margin:1rem auto; }
+
+/* birthday creator */
+.bd-creator-art { margin:-1.6rem -1.15rem 1rem; border-radius:24px 24px 0 0; overflow:hidden; }
+.bd-creator-art .type-art { width:100%; margin:0; border-radius:0; }
+.bd-two-col { display:grid; grid-template-columns:1fr 1fr; gap:.9rem; }
+.bd-theme-grid { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; }
+.bd-theme-card { text-align:left; border:2.5px solid rgba(224,98,156,.3); border-radius:16px;
+  padding:.75rem .85rem; cursor:pointer; font:inherit; color:var(--plum);
+  display:flex; flex-direction:column; gap:.18rem; transition:transform .18s, box-shadow .18s; }
+.bd-theme-card:hover { transform:translateY(-2px); }
+.bd-theme-card.selected { box-shadow:0 10px 24px rgba(194,24,91,.3); transform:scale(1.02); }
+.bd-theme-card i { display:block; height:14px; border-radius:999px; margin-bottom:.35rem;
+  box-shadow:inset 0 2px 5px rgba(255,255,255,.7); }
+.bd-theme-card b { font-size:.98rem; }
+.bd-theme-card small { opacity:.75; line-height:1.35; }
+.bd-preview { background:linear-gradient(135deg,var(--bd-soft),var(--bd-b)); }
+.bd-generate { background:linear-gradient(135deg,var(--bd-a),var(--bd-c)); }
+.bd-creator-foot { display:flex; align-items:center; justify-content:center; gap:.45rem;
+  opacity:.7; font-weight:700; margin:1.2rem 0 0; flex-wrap:wrap; }
+@media (max-width:480px) {
+  .bd-two-col { grid-template-columns:1fr; gap:0; }
+  .bd-pop-grid { grid-template-columns:repeat(2,1fr); }
+  .bd-cake-emoji { font-size:3.8rem; }
+}
+@media (max-height:520px) {
+  .bd-cake { width:min(52vw,270px); margin-top:1.6rem; padding-top:1.6rem; }
+  .bd-candle { height:40px; }
+  .bd-tier-top { height:56px; } .bd-tier-mid { height:62px; } .bd-tier-base { height:70px; }
+  .bd-cake-emoji { font-size:3rem; }
+  .bd-title { font-size:clamp(2rem,7vw,3rem); }
+  .bd-pop { min-height:132px; }
+  .bd-pop-balloon { width:76px; height:94px; }
+  .bd-gift-page .gift { width:160px; margin-top:1rem; }
+  .bd-gift .body { height:100px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .bd-confetti i, .bd-balloon-float, .bd-cake-emoji, .bd-pop-balloon,
+  .bd-gift:not(.open), .bd-wish-icon { animation:none !important; }
+}
+.bd-creator .creator-back { z-index:3; background:rgba(255,255,255,.88); padding:.4rem .8rem;
+  border-radius:999px; box-shadow:0 6px 16px rgba(140,50,100,.25); }
+/* birthday screenshot polish */
+.bd-cake-topper { top:-2.5rem; }
+.bd-cake { margin-top:3.4rem; }
+.bd-gift.open .lid { transform:translateY(-20px) rotate(-13deg); }
+.bd-gift-page .gift { margin-top:2.8rem; }

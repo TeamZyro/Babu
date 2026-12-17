@@ -7,6 +7,7 @@
 //   /login       -> separate login page
 //   /dashboard   -> type cards (Love Museum Link, coming-soon types) + drafts
 //   /create      -> Love Museum creator (login, or ?guest=1 guest mode)
+//   /create-birthday -> Birthday Surprise creator (same rules)
 //   /admin       -> admin panel (signed-in admins only)
 //   /s/<id>      -> recipient surprise, public, no login
 
@@ -18,7 +19,7 @@ export function parseRoute(loc = window.location) {
   if (share) {
     return { mode: 'recipient', id: share[1], basePath: path.slice(0, share.index) }
   }
-  for (const [suffix, mode] of [['/create', 'creator'], ['/login', 'login'], ['/dashboard', 'dashboard'], ['/admin', 'admin']]) {
+  for (const [suffix, mode] of [['/create-birthday', 'birthday-creator'], ['/create', 'creator'], ['/login', 'login'], ['/dashboard', 'dashboard'], ['/admin', 'admin']]) {
     if (path.endsWith(suffix)) {
       return { mode, guest: search.get('guest') === '1', basePath: path.slice(0, -suffix.length) }
     }
