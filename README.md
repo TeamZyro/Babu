@@ -62,3 +62,22 @@ and serve photos only after login.
 - Note: the special key is part of the design returned by the API and checked
   in the browser, so — like the default site — it is a cute gate, not real
   security. Anyone with the link can fetch the design.
+
+## Account + drafts (Supabase, optional)
+`feature/supabase-auth-foundation` ka login/dashboard live Creator ke saath
+joda gaya hai, apne tareeke se:
+- Recipient `/s/<id>` public hai, login nahi mangta — bilkul pehle jaisa.
+- Creator guest mode me pehle jaisa chalta hai. Upar account bar se login
+  (Google OAuth ya email/password) karne par "Mere drafts" milta hai:
+  design draft me save karo, baad me khol kar badlo, publish karke wahi
+  `/s/<id>` short link banao (Copy + WhatsApp).
+- Drafts Supabase `romantic_sites` table me owner-private (RLS) rehte hain;
+  `content = { design, publishedId, publishedLink }`.
+- Runtime config: `GET /api/config` server env `SUPABASE_URL` +
+  `SUPABASE_ANON_KEY` (publishable key, public-safe) deta hai. Env na ho to
+  login button "Login abhi setup ho raha hai" dikhata hai, guest unaffected.
+- Activation: (1) Supabase SQL Editor me `supabase/schema.sql` chalao
+  (`publishing.sql` / `builder-storage.sql` feature branch ke hain, abhi
+  zaroori nahi), (2) hosting env me `SUPABASE_ANON_KEY` rakho (`SUPABASE_URL` branch wale
+  project par default hai, env se override ho sakta hai), (3) Supabase Auth me Email + Google provider on karo aur URL
+  Configuration me site URL (hosting prefix ke saath) allow karo.

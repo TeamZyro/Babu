@@ -7,6 +7,10 @@
 //   POST /api/pages        { design } -> { id, storage }
 //   GET  /api/pages/:id    -> { id, design, storage } | 404
 //   GET  /api/health       -> { ok, storage }
+//   GET  /api/config       -> { supabaseUrl, supabaseAnonKey } (env
+//        SUPABASE_URL / SUPABASE_ANON_KEY; publishable key public-safe hai,
+//        service-role key kabhi yahan mat rakho. Env na ho to khaali values,
+//        login setup message dikhata hai, guest creator chalta rehta hai.)
 //
 // Storage: MongoDB when MONGO_URI is set (db from the URI, else 'babu',
 // collection 'pages'). Without MONGO_URI it falls back to an in-memory
@@ -233,6 +237,12 @@ function readBody(req) {
 }
 
 async function handleApi(req, res, id) {
+  if (id === 'config' && req.method === 'GET') {
+    return sendJson(res, 200, {
+      supabaseUrl: process.env.SUPABASE_URL || 'https://haegsvgjzfwnhbyganms.supabase.co',
+      supabaseAnonKey: process.env.SUPABASE_ANON_KEY || '',
+    })
+  }
   if (id === 'health' && req.method === 'GET') {
     return sendJson(res, 200, { ok: true, storage: storageKind() })
   }
@@ -295,8 +305,9 @@ createServer(async (req, res) => {
     const urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname)
     const api = urlPath.match(/(?:^|\/)api\/pages(?:\/([A-Za-z0-9_-]{1,32}))?\/?$/)
     const health = /(?:^|\/)api\/health\/?$/.test(urlPath)
-    if (api || health) {
-      await handleApi(req, res, health ? 'health' : api[1])
+    const config = /(?:^|\/)api\/config\/?$/.test(urlPath)
+    if (api || health || config) {
+      await handleApi(req, res, config ? 'config' : health ? 'health' : api[1])
       return
     }
     if (/(?:^|\/)og\.png$/.test(urlPath) && (req.method === 'GET' || req.method === 'HEAD')) {

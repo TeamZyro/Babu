@@ -509,3 +509,58 @@ button:focus-visible, input:focus-visible { outline:3px solid #b57edc; outline-o
 .kiss-bar-no { border:1.5px solid rgba(255,255,255,.55); }
 .museum-final { background:rgba(255,246,250,.97); color:var(--plum);
   border:1.5px solid rgba(242,167,198,.9); box-shadow:0 14px 40px rgba(60,20,45,.35); }
+
+/* ===== account / login / drafts (Supabase, optional) ===== */
+.account-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+  gap:.5rem; margin:0 0 1.1rem; padding:.6rem .8rem; border-radius:16px;
+  background:rgba(255,255,255,.65); border:1.5px solid #f2c6dc; box-sizing:border-box; }
+.account-who { font-weight:700; font-size:.92rem; min-width:0; overflow:hidden;
+  text-overflow:ellipsis; white-space:nowrap; }
+.account-actions { display:inline-flex; gap:.45rem; flex-wrap:wrap; }
+.account-btn { padding:.5rem .95rem; font-size:.9rem; }
+.account-note { background:#e9f7ee; color:#1e6b3a; border:1.5px solid #a8dcbc;
+  border-radius:14px; padding:.7rem .9rem; margin:.8rem 0; line-height:1.5; font-weight:600; }
+.creator-draft-save { width:100%; margin:.2rem 0 .7rem; padding:.9rem 1.2rem; font-size:1rem; }
+.account-overlay { position:fixed; inset:0; z-index:120; display:grid; place-items:center;
+  padding:.8rem; box-sizing:border-box; background:rgba(60,20,45,.55);
+  backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); overflow-y:auto; }
+.account-modal { position:relative; width:min(94vw,26rem); max-height:94svh; overflow-y:auto;
+  box-sizing:border-box; padding:1.6rem 1.25rem 1.4rem; text-align:center;
+  background:rgba(255,250,252,.94); }
+.account-drafts { width:min(94vw,34rem); text-align:left; }
+.account-drafts h2, .account-drafts .account-copy { text-align:center; }
+.account-close { position:absolute; top:.7rem; right:.7rem; width:2.2rem; height:2.2rem;
+  border:0; border-radius:50%; background:#ffe4ef; font-weight:800; }
+.account-heart { font-size:2.2rem; }
+.account-copy { line-height:1.55; opacity:.88; margin:.6rem 0 1rem; }
+.account-google { width:100%; display:flex; align-items:center; justify-content:center; gap:.6rem;
+  padding:.85rem 1rem; font-size:1rem; background:#fff; border:1.5px solid #e5d5de; }
+.account-gmark { font-weight:900; font-size:1.15rem; color:#4285f4; }
+.account-divider { display:flex; align-items:center; gap:.7rem; margin:1rem 0 .2rem; opacity:.75; }
+.account-divider::before, .account-divider::after { content:''; flex:1; height:1px; background:#e8bcd2; }
+.account-form { text-align:left; }
+.account-form .field { display:block; margin:.9rem 0; }
+.account-form .field > span { display:block; font-weight:800; margin-bottom:.4rem; }
+.account-form input { width:100%; box-sizing:border-box; padding:.8rem .9rem; border-radius:14px;
+  border:2px solid #ffc2d9; background:#fff; color:var(--plum); font:inherit; }
+.account-submit { width:100%; margin-top:.4rem; padding:.95rem 1.2rem; font-size:1.02rem; }
+.account-switch { margin-top:1rem; }
+.account-switch button { border:0; background:none; color:#c2185b; font-weight:800;
+  text-decoration:underline; padding:0; }
+.draft-list { display:flex; flex-direction:column; gap:.8rem; margin-top:1rem; }
+.draft-item { background:rgba(255,255,255,.8); border:1.5px solid #f2c6dc;
+  border-radius:16px; padding:.85rem .95rem; box-sizing:border-box; }
+.draft-head { display:flex; align-items:center; justify-content:space-between; gap:.6rem; }
+.draft-head b { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.draft-badge { flex:none; font-size:.78rem; font-weight:800; color:#1e6b3a;
+  background:#dff3e6; border-radius:999px; padding:.2rem .6rem; }
+.draft-badge-dim { color:#8a5a74; background:#f6e3ee; }
+.draft-when { opacity:.7; }
+.draft-link { margin:.55rem 0; word-break:break-all; }
+.draft-actions { display:flex; flex-wrap:wrap; gap:.45rem; margin-top:.6rem; }
+.draft-delete { color:#b3261e; }
+@media (max-height:520px) {
+  .account-modal { padding:1rem 1rem .9rem; }
+  .account-heart { font-size:1.5rem; }
+  .account-copy { margin:.4rem 0 .6rem; }
+}

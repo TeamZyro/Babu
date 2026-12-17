@@ -5,6 +5,7 @@ import { apiUrl, shareLink } from './routing'
 import { Floaters } from './components'
 import { Fliers, Starfield } from './decor'
 import { MUSIC_PRESETS, startMusic, startUploadMusic, stopMusic } from './automusic'
+import { useAccount, AccountBar, LoginModal, DraftsDashboard, saveDraft } from './account'
 
 const MAX_PHOTOS = 10
 const MAX_LETTERS = 10
@@ -65,6 +66,12 @@ export function Creator({ basePath }) {
   const [photoBusy, setPhotoBusy] = useState(false)
   const [result, setResult] = useState(null) // { link, storage }
   const [copied, setCopied] = useState(false)
+  const account = useAccount(basePath)
+  const [showLogin, setShowLogin] = useState(false)
+  const [showDrafts, setShowDrafts] = useState(false)
+  const [editingDraftId, setEditingDraftId] = useState(null)
+  const [draftMsg, setDraftMsg] = useState('')
+  const [draftBusy, setDraftBusy] = useState(false)
   const fileRef = useRef(null)
   const musicRef = useRef(null)
   const resultRef = useRef(null)
@@ -154,6 +161,55 @@ export function Creator({ basePath }) {
     }
   }
 
+  const buildDesign = () => ({
+    name: name.trim(),
+    creatorName: creatorName.trim(),
+    password: password.trim(),
+    hint: hint.trim(),
+    signOff: signOff.trim(),
+    photos,
+    letters: letters.map((l) => ({ title: l.title.trim(), body: l.body.trim() }))
+      .filter((l) => l.title || l.body),
+    reasons,
+    meetingDate: meetingDate ? new Date(meetingDate).toISOString() : '',
+    music,
+    musicFile,
+    musicName,
+    finalMessage: finalMessage.trim(),
+  })
+
+  const loadDesign = (d) => {
+    if (!d || typeof d !== 'object') return
+    stopMusic(); setPreviewing(false)
+    setName(d.name || ''); setCreatorName(d.creatorName || '')
+    setPassword(d.password || ''); setHint(d.hint || '')
+    setSignOff(d.signOff || 'Only Yours.')
+    setPhotos(Array.isArray(d.photos) ? d.photos.slice(0, MAX_PHOTOS) : [])
+    setLetters(Array.isArray(d.letters) && d.letters.length
+      ? d.letters.map((l) => ({ title: l.title || '', body: l.body || '' }))
+      : [{ title: 'Open when…', body: '' }])
+    setReasonsText(Array.isArray(d.reasons) ? d.reasons.join('\n') : '')
+    setMeetingDate(d.meetingDate ? String(d.meetingDate).slice(0, 16) : '')
+    setMusic(d.music || 'piano'); setMusicFile(d.musicFile || '')
+    setMusicName(d.musicName || ''); setMusicSize(0)
+    setFinalMessage(d.finalMessage || '')
+    setResult(null); setError(''); setDraftMsg('')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const saveCurrentDraft = async () => {
+    setError(''); setDraftMsg(''); setDraftBusy(true)
+    try {
+      const { draft, big } = await saveDraft(account, { id: editingDraftId, design: buildDesign() })
+      setEditingDraftId(draft.id)
+      setDraftMsg(big
+        ? 'Draft save ho gaya 💖 (photos/music bade hain, isliye draft bhi bada hai — chalega, bas load thoda slow ho sakta hai.)'
+        : 'Draft save ho gaya 💖 "Mere drafts" me milega.')
+    } catch (err) {
+      setError(err.message || 'Draft save nahi hua.')
+    } finally { setDraftBusy(false) }
+  }
+
   const generate = async (e) => {
     e.preventDefault()
     setError('')
@@ -168,21 +224,7 @@ export function Creator({ basePath }) {
     if (!cleanLetters.length) return setError('Kam se kam ek letter to rakho.')
     if (!finalMessage.trim()) return setError('Aakhri message khaali mat chhodo.')
 
-    const design = {
-      name: name.trim(),
-      creatorName: creatorName.trim(),
-      password: password.trim(),
-      hint: hint.trim(),
-      signOff: signOff.trim(),
-      photos,
-      letters: cleanLetters,
-      reasons,
-      meetingDate: meetingDate ? new Date(meetingDate).toISOString() : '',
-      music,
-      musicFile,
-      musicName,
-      finalMessage: finalMessage.trim(),
-    }
+    const design = buildDesign()
     stopMusic(); setPreviewing(false)
     setBusy(true)
     try {
@@ -195,7 +237,12 @@ export function Creator({ basePath }) {
       if (!res.ok || !data.id) {
         throw new Error(data.error || 'Link nahi ban paya. Thodi der baad phir try karo.')
       }
-      setResult({ link: shareLink(basePath, data.id), storage: data.storage })
+      const link = shareLink(basePath, data.id)
+      setResult({ link, storage: data.storage })
+      if (account.user && editingDraftId) {
+        saveDraft(account, { id: editingDraftId, design, published: { publishedId: data.id, publishedLink: link } })
+          .catch(() => { /* draft update na ho to bhi link ban gaya hai */ })
+      }
       setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80)
     } catch (err) {
       setError(err.message || 'Link nahi ban paya. Internet check karke phir try karo.')
@@ -237,6 +284,13 @@ export function Creator({ basePath }) {
           Naam, photos aur letters design karo — phir ek chhota sa link banega.
           Wo link jise bhejoge, use scratch photos, letters aur 3D museum wala poora surprise milega.
         </p>
+
+        <AccountBar account={account}
+          onLogin={() => setShowLogin(true)}
+          onDrafts={() => setShowDrafts(true)} />
+        {account.user && editingDraftId && (
+          <p className="account-note" role="status">✏️ Draft edit kar rahe ho — badlaav save karne ke liye neeche "Draft save karo" dabao.</p>
+        )}
 
         <label className="field">
           <span>Jiske liye bana rahe ho, uska naam *</span>
@@ -398,6 +452,14 @@ export function Creator({ basePath }) {
 
         {error && <div className="creator-error" role="alert">{error}</div>}
 
+        {draftMsg && <div className="account-note" role="status">{draftMsg}</div>}
+        {account.user && (
+          <button type="button" className="btn btn-ghost creator-draft-save"
+            onClick={saveCurrentDraft} disabled={draftBusy || busy || photoBusy}>
+            {draftBusy ? 'Draft save ho raha hai…' : editingDraftId ? '💾 Draft save karo (badlaav)' : '💾 Draft save karo'}
+          </button>
+        )}
+
         <button className="btn creator-generate" type="submit" disabled={busy || photoBusy}>
           <Link2 size={18} style={{ display: 'inline', marginRight: 7, verticalAlign: -3 }} />
           {busy ? 'Link ban raha hai…' : 'Link Generate Karo 💖'}
@@ -428,6 +490,16 @@ export function Creator({ basePath }) {
           </div>
         )}
       </form>
+      {showLogin && (
+        <LoginModal account={account} basePath={basePath} onClose={() => setShowLogin(false)} />
+      )}
+      {showDrafts && account.user && (
+        <DraftsDashboard account={account} basePath={basePath}
+          currentDesign={buildDesign}
+          onEditing={setEditingDraftId}
+          onOpen={(draft) => { loadDesign(draft.content?.design); setShowDrafts(false) }}
+          onClose={() => setShowDrafts(false)} />
+      )}
     </div>
   )
 }
