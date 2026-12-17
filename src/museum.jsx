@@ -13,31 +13,31 @@ import { artFor, captionFor } from './scratch'
 // ============================================================
 
 const LINES = [
-  'Wah… ye wali yaad kitni pyaari hai 💖',
-  'Dekho, ye frame kitna sundar lag raha hai!',
-  'Tumhare saath ghumna hi sabse best hai 🥰',
-  'Ye pal hum kabhi nahi bhoolenge…',
-  'Har photo me sirf tum hi dikhte ho ❤️',
-  'Aage aur rooms hain, chalo dekhte hain!',
+  'Wow… this memory is so sweet 💖',
+  'Look how beautiful this frame looks!',
+  'Exploring with you is the best 🥰',
+  'We will never forget this moment…',
+  'I only see you in every photo ❤️',
+  'There are more rooms ahead, let’s see them!',
 ]
 const ROOMS = [
-  { id: 'lobby', label: '🏛️ Entrance Lobby', zMin: 34, line: 'Welcome! Ye museum sirf tumhare liye banaya hai 💖' },
-  { id: 'gallery', label: '📸 Photo Gallery', zMin: 12, line: 'Ye hamari yaadon wali gallery hai 📸' },
-  { id: 'letters', label: '💌 Letters Room', zMin: -10, line: 'Yahan mere letters lage hain, padho na 💌' },
-  { id: 'garden', label: '🌸 Love Garden', zMin: -32, line: 'Garden kitna sundar hai na? 🌸' },
-  { id: 'propose', label: '💍 Propose Hall', zMin: -999, line: 'Bas thoda aur… dil wala arch aa gaya 💍' },
+  { id: 'lobby', label: '🏛️ Entrance Lobby', zMin: 34, line: 'Welcome! I made this museum just for you 💖' },
+  { id: 'gallery', label: '📸 Photo Gallery', zMin: 12, line: 'This gallery holds our memories 📸' },
+  { id: 'letters', label: '💌 Letters Room', zMin: -10, line: 'My letters are here — please read them 💌' },
+  { id: 'garden', label: '🌸 Love Garden', zMin: -32, line: 'Isn’t the garden beautiful? 🌸' },
+  { id: 'propose', label: '💍 Propose Hall', zMin: -999, line: 'Almost there… here is the heart arch 💍' },
 ]
 const roomAt = (z) => ROOMS.find((r) => z >= r.zMin) || ROOMS[ROOMS.length - 1]
-const NO_LABELS = ['No', 'Pakka? 🥺', 'Soch lo phir se', 'Dil todna hai? 💔', 'Itni jaldi No?', 'Yes hi dabao na', 'No gayab ho raha hai…', 'Last chance!', 'no']
+const NO_LABELS = ['No', 'Are you sure? 🥺', 'Think again', 'Break my heart? 💔', 'No so fast?', 'Just tap Yes', 'No is disappearing…', 'Last chance!', 'no']
 const PLEAD_LINES = [
-  'Arey, No kyun? 🥺 Ek baar phir soch lo na…',
-  'Pakka wala pakka? Mera dil ruk gaya tha 💔',
-  'Button bhi bhaag raha hai, matlab Yes hi sahi hai 😄',
-  'Itni mehnat se museum banaya hai tumhare liye…',
-  'Dekho, Yes wala button kitna bada ho gaya hai ❤️',
-  'No to gayab hi ho raha hai, Yes dabao na!',
-  'Bas ek Yes, phir hamesha ke liye hum 💍',
-  'Ab to No bhi Yes banne wala hai 🤭',
+  'Hey, why No? 🥺 Please think once more…',
+  'Really sure? My heart just stopped 💔',
+  'Even the button is running away — Yes is right 😄',
+  'I worked so hard to make this museum for you…',
+  'Look how big the Yes button has become ❤️',
+  'No is disappearing — please tap Yes!',
+  'Just one Yes, then us forever 💍',
+  'Even No is about to become Yes 🤭',
 ]
 
 function heartGeometry(size = 1) {
@@ -283,10 +283,10 @@ function collectionPlaqueTexture() {
 }
 
 const SCREEN_PLEAD = [
-  '', 'baby... the other button 👀', 'i made you a whole museum 🥺',
-  "okay now you're doing it on purpose 😂", 'dil todna hai kya? 💔',
-  'Yes wala button dekho kitna bada hai ❤️', 'No gayab ho raha hai…',
-  'bas ek Yes, phir hamesha hum 💍', 'ab to cat bhi ro rahi hai 🥺',
+  '', 'Baby... the other button 👀', 'I made you a whole museum 🥺',
+  "Okay, now you're doing it on purpose 😂", 'Are you going to break my heart? 💔',
+  'Look how big the Yes button is ❤️', 'The No button is disappearing…',
+  'Just one Yes, then us forever 💍', 'Now even the cat is crying 🥺',
 ]
 // Big screen states like the video: ask -> sadder cat + pleading line +
 // growing Yes pill on every No; forever -> happy cat.
@@ -360,7 +360,7 @@ function drawBigScreen(c, mode = 'ask', noCount = 0) {
   x.textAlign = 'center'
   if (happy) {
     x.fillStyle = '#26221f'; x.font = '600 84px Georgia, serif'
-    x.fillText('forever starts now ❤️', 640, 470, 1180)
+    x.fillText('Forever starts now ❤️', 640, 470, 1180)
     x.font = 'italic 52px Georgia, serif'; x.fillStyle = '#8a7a6a'
     x.fillText(companionDisplayName(), 640, 545, 900)
     return
@@ -402,7 +402,7 @@ function nameLabel(text) {
   // so the name stays crisp and large at normal camera distance
   // (the old fixed 512px canvas wasted most of its width on empty
   // margins and the two tags overlapped into an unreadable smear).
-  const label = String(text || '').slice(0, 24) || 'Saathi'
+  const label = String(text || '').slice(0, 24) || 'Partner'
   const measure = document.createElement('canvas').getContext('2d')
   measure.font = '800 112px Nunito, system-ui, sans-serif'
   const textW = Math.min(980, measure.measureText(label).width)
@@ -705,29 +705,29 @@ function CharacterSelect({ onPick, onBack }) {
   const [sel, setSel] = useState('male')
   return (
     <section className="museum-full char-select-full" style={{ textAlign: 'center' }}>
-      {onBack && <button className="museum-exit" onClick={onBack} aria-label="Peeche jao">←</button>}
+      {onBack && <button className="museum-exit" onClick={onBack} aria-label="Go back">←</button>}
       <h2>🏛️ Love Museum</h2>
       <p className="sub">
-        Last surprise — ek 3D museum jahan diwalo par tumhari yaadein lagi hain.
-        {cfg.name}, pehle batao tum kaun ho? {companionDisplayName()} museum me tumhare saath-saath ghumega.
+        One last surprise — a 3D museum with your memories on the walls.
+        {cfg.name}, first tell me who you are. {companionDisplayName()} will walk through the museum with you.
       </p>
       <div className="char-grid">
         <button className={'char-card glass' + (sel === 'male' ? ' sel' : '')} onClick={() => setSel('male')} aria-pressed={sel === 'male'}>
           <span className="char-emoji">🧑</span>
-          <b>Main Male hoon</b>
-          <small>{cfg.name}, tumhara character male hoga,<br />saathi {companionDisplayName()} (female) saath chalegi</small>
+          <b>I’m male</b>
+          <small>{cfg.name}, you’ll play as the male character,<br />and {companionDisplayName()} (female) will walk with you</small>
         </button>
         <button className={'char-card glass' + (sel === 'female' ? ' sel' : '')} onClick={() => setSel('female')} aria-pressed={sel === 'female'}>
           <span className="char-emoji">👩</span>
-          <b>Main Female hoon</b>
-          <small>{cfg.name}, tumhara character female hoga,<br />saathi {companionDisplayName()} (male) saath chalega</small>
+          <b>I’m female</b>
+          <small>{cfg.name}, you’ll play as the female character,<br />and {companionDisplayName()} (male) will walk with you</small>
         </button>
       </div>
       <button className="btn" style={{ marginTop: '1.4rem', fontSize: '1.05rem' }} onClick={() => onPick(sel)}>
-        Museum me chalo 🏛️
+        Enter the museum 🏛️
       </button>
       <p className="sub" style={{ marginTop: '1rem', fontSize: '.9rem' }}>
-        Chalna: screen wale game buttons, ya keyboard par W A S D / arrow keys.
+        To move: use the on-screen buttons, or W A S D / arrow keys.
       </p>
     </section>
   )
@@ -737,7 +737,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
   const mountRef = useRef(null)
   const input = useRef({ fwd: 0, strafe: 0 })
   const api = useRef({})
-  const [bubble, setBubble] = useState('Chalo, museum ghumte hain! Diwalo wali photos dekho 💖')
+  const [bubble, setBubble] = useState('Come on, let’s explore the museum! Look at the photos on the walls 💖')
   const [nearArch, setNearArch] = useState(false)
   const [stage, setStage] = useState('walk') // walk | propose | ask | kiss | done
   const [noCount, setNoCount] = useState(0)
@@ -1471,14 +1471,14 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       S.carrying = !S.carrying
       setCarrying(S.carrying)
       if (S.carrying) {
-        setBubble('Arey! Godi me utha liya 🤗 Kitna pyaara lag raha hai!')
+        setBubble('Oh! You picked me up 🤗 I love this!')
         fireBurst(companion.group.position.clone().add(new THREE.Vector3(0, 2, 0)), 16)
       } else {
         companion.group.position.set(
           player.group.position.x + Math.cos(player.heading) * 1.4, 0,
           player.group.position.z - Math.sin(player.heading) * 1.4)
         companion.group.rotation.set(0, companion.heading, 0); companion.shadow.visible = true; if (companion.label) companion.label.visible = true
-        setBubble('Neeche utar gayi… phir utha lena kabhi 🤭')
+        setBubble('Back down… carry me again sometime 🤭')
       }
     }
     api.current.toggleHold = () => {
@@ -1487,15 +1487,15 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       S.holding = !S.holding
       setHolding(S.holding)
       if (S.holding) {
-        setBubble('Haath pakad liya 🤝 Ab kahin nahi jaane dungi/dunga!')
+        setBubble('You’re holding my hand 🤝 Now I’m never letting you go!')
         fireBurst(companion.group.position.clone().add(new THREE.Vector3(0, 1.8, 0)), 14)
-      } else setBubble('Haath chhod diya… paas hi rahunga/rahungi 🥺')
+      } else setBubble('You let go… I’ll still stay close 🥺')
     }
     api.current.hug = () => {
       if (S.stage !== 'walk' || S.carrying || S.hugT > 0) return
       if (S.holding) { S.holding = false; setHolding(false) }
       S.hugT = 2.6; S.hugHeartCd = 0
-      setBubble('Gale lag jao 🫂 Kitna sukoon hai yahan…')
+      setBubble('Come here 🫂 This feels so peaceful…')
       fireBurst(player.group.position.clone().add(new THREE.Vector3(0, 2.1, 0)), 22)
     }
     api.current.startPropose = () => {
@@ -1516,7 +1516,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       setStage('kissask')
       api.current.setScreen && api.current.setScreen('forever', 0)
       setKissNoCount(0); setKissNoPos(null)
-      setBubble('Yesss! 💍 Ab ek aur chhota sa sawaal…')
+      setBubble('Yesss! 💍 One more little question…')
       ring.visible = false
       fireBurst(new THREE.Vector3(0, 2.4, -49.3), 26)
       fireBurst(new THREE.Vector3(0, 3.2, -49.3), 20)
@@ -1575,7 +1575,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       companion.group.position.set(-1.05, 0, -39.5); companion.heading = Math.PI
       setStage('walk')
       setNoCount(0); setNoPos(null)
-      setBubble('Phir se ghumte hain! 💖')
+      setBubble('Let’s explore again! 💖')
     }
 
     const keys = {}
@@ -1648,7 +1648,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
         companion.heading = lerpAngle(companion.heading, player.heading + Math.PI, 1 - Math.exp(-dt * 6))
         S.hugHeartCd -= dt
         if (S.hugHeartCd <= 0) { S.hugHeartCd = 0.7; fireBurst(new THREE.Vector3(P.x, 2.2, P.z), 6) }
-        if (S.hugT <= 0) setBubble('Bas, ab haath pakad ke chalte hain 🤝')
+        if (S.hugT <= 0) setBubble('Okay, now let’s walk hand in hand 🤝')
       } else if (S.stage === 'walk') {
         const fwdIn = input.current.fwd +
           ((keys.w || keys.arrowup) ? 1 : 0) - ((keys.s || keys.arrowdown) ? 1 : 0)
@@ -1850,7 +1850,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
             // kneel + ring done — ab Yes/No wala sawaal, Yes tak yahin ruko
             S.stage = 'ask'; S.t = 0
             setStage('ask')
-            setBubble('please say yes 🥺💍')
+            setBubble('Please say yes 🥺💍')
           }
         } else if (S.stage === 'ask') {
           // ghutno par baithe raho, ring chamakti rahe, saathi khushi se uchhle
@@ -2114,9 +2114,9 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
   return (
     <section className="museum-full">
       <div className="museum-wrap">
-        {onBack && <button className="museum-exit" onClick={onBack} aria-label="Museum se peeche jao">←</button>}
-        <button className="museum-skip" onClick={onDone} aria-label="Aakhri page par jao">Aakhri page ❤️</button>
-        <div className="museum-rooms" aria-label={'Abhi: ' + room.label}>
+        {onBack && <button className="museum-exit" onClick={onBack} aria-label="Go back">←</button>}
+        <button className="museum-skip" onClick={onDone} aria-label="Go to the final page">Final page ❤️</button>
+        <div className="museum-rooms" aria-label={'Current room: ' + room.label}>
           {ROOMS.map((r) => (
             <span key={r.id} className={'room-dot' + (r.id === room.id ? ' on' : '')}
               title={r.label}>{r.label.split(' ')[0]}</span>
@@ -2135,14 +2135,14 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
         )}
         {stage === 'propose' && (
           <motion.div className="museum-overlay-text" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}>
-            Ek sawaal hai… 💍
+            I have a question… 💍
           </motion.div>
         )}
         {stage === 'ask' && (
           <div className="marry-overlay">
             <motion.div className="marry-card" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }}>
               <span className="marry-q">💍 {cfg.name ? cfg.name + ', ' : ''}Will you marry me?</span>
-              <span className="marry-sub">{companionName} jawab ka intezaar kar raha hai… 🥺</span>
+              <span className="marry-sub">{companionName} is waiting for your answer… 🥺</span>
             </motion.div>
             <div className="marry-actions">
               <button className="marry-yes" data-testid="marry-yes"
@@ -2195,9 +2195,9 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
                 if (kissNoCount >= 3) { api.current.kissYes && api.current.kissYes(); return }
                 const n = kissNoCount + 1
                 setKissNoCount(n)
-                setBubble(['Arey, Not now kyun? 🥺', 'Button bhaag raha hai, matlab Yes! 😄', 'Ab to Yes hi bacha hai 💋'][Math.min(n - 1, 2)])
+                setBubble(['Hey, why not now? 🥺', 'The button is running away — that means Yes! 😄', 'Only Yes is left now 💋'][Math.min(n - 1, 2)])
               }}>
-              {kissNoCount >= 3 ? 'Yes 💋' : ['Not now', 'Pakka? 🥺', 'Soch lo…', 'no'][kissNoCount]}
+              {kissNoCount >= 3 ? 'Yes 💋' : ['Not now', 'Sure? 🥺', 'Think again…', 'no'][kissNoCount]}
             </button>
             <button className="kiss-bar-yes" data-testid="kiss-yes"
               style={{ transform: 'scale(' + Math.min(1.45, 1 + kissNoCount * 0.15) + ')' }}
@@ -2208,7 +2208,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
         )}
         {(stage === 'kiss' || stage === 'done') && (
           <motion.div className="museum-overlay-text forever" initial={{ opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }}>
-            forever starts now ❤️ {companionName}
+            Forever starts now ❤️ {companionName}
           </motion.div>
         )}
         {stage === 'kiss' && (
@@ -2222,47 +2222,47 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
             <p className="museum-final-msg">{cfg.finalMessage}</p>
             <p style={{ fontStyle: 'italic' }}>With all my love, {cfg.signOff} ❤️</p>
             <div style={{ display: 'flex', gap: '.7rem', justifyContent: 'center', flexWrap: 'wrap', marginTop: '1rem' }}>
-              <button className="btn" onClick={onDone}>Aakhri page dekho ❤️</button>
+              <button className="btn" onClick={onDone}>See the final page ❤️</button>
               <button className="btn btn-ghost" onClick={() => api.current.reset && api.current.reset()}>
-                Museum me aur ghumo
+                Keep exploring
               </button>
             </div>
           </motion.div>
         )}
         {stage === 'walk' && (
           <>
-            {camHint && <div className="museum-cam-hint">Screen ghumao — aas-paas dekho 👀</div>}
+            {camHint && <div className="museum-cam-hint">Drag to look around 👀</div>}
             <div className="museum-hint">
-              {nearArch ? 'Dil wala arch aa gaya! 💍' : room.id === 'propose' ? '🎯 Dil wale arch tak jao' : '➡️ Aage wale room me jao'}
+              {nearArch ? 'You’re at the heart arch! 💍' : room.id === 'propose' ? '🎯 Walk to the heart arch' : '➡️ Go to the next room'}
             </div>
             <div className="game-pad" aria-label="Game controls">
               <span />
-              <button className="pad-btn" aria-label="Aage chalo" {...hold('fwd', 1)}>▲</button>
+              <button className="pad-btn" aria-label="Move forward" {...hold('fwd', 1)}>▲</button>
               <span />
-              <button className="pad-btn" aria-label="Left chalo" {...hold('strafe', -1)}>◀</button>
-              <button className="pad-btn" aria-label="Peeche chalo" {...hold('fwd', -1)}>▼</button>
-              <button className="pad-btn" aria-label="Right chalo" {...hold('strafe', 1)}>▶</button>
+              <button className="pad-btn" aria-label="Move left" {...hold('strafe', -1)}>◀</button>
+              <button className="pad-btn" aria-label="Move back" {...hold('fwd', -1)}>▼</button>
+              <button className="pad-btn" aria-label="Move right" {...hold('strafe', 1)}>▶</button>
             </div>
             <div className="museum-actions">
               <button className="btn carry-btn"
                 onClick={() => api.current.toggleHold && api.current.toggleHold()}>
-                {holding ? 'Haath chhodo 🤝' : 'Haath pakdo 🤝'}
+                {holding ? 'Let go 🤝' : 'Hold hands 🤝'}
               </button>
               <button className="btn carry-btn"
                 onClick={() => api.current.hug && api.current.hug()}>
-                Gale lagao 🫂
+                Hug 🫂
               </button>
               <button className="btn carry-btn"
                 onClick={() => api.current.toggleCarry && api.current.toggleCarry()}>
-                {carrying ? 'Neeche utaro 🤲' : 'God me uthao 🤗'}
+                {carrying ? 'Put down 🤲' : 'Carry 🤗'}
               </button>
               <button
                 className={'btn propose-btn' + (nearArch ? ' ready' : '')}
                 onClick={() => api.current.startPropose && api.current.startPropose()}
               >
-                {nearArch ? 'Propose karo 💍' : 'Propose 💍'}
+                {nearArch ? 'Propose now 💍' : 'Propose 💍'}
               </button>
-              <button className="museum-char" onClick={onChange}>Character badlo</button>
+              <button className="museum-char" onClick={onChange}>Change character</button>
             </div>
           </>
         )}

@@ -43,7 +43,7 @@ and serve photos only after login.
 - `/create` (or `?create`): design a surprise in the browser — recipient
   name, special key, sign-off, up to 6 uploaded photos with captions
   (compressed client-side to ~900px JPEG), letters, reasons, meeting date,
-  final message — then "Link Generate Karo" creates a short `/s/<id>` link
+  final message — then "Generate Link" creates a short `/s/<id>` link
   with Copy + WhatsApp share buttons.
 - `/s/<id>`: recipient view. The design is fetched from the API and merged
   into the site config before the journey renders (gate, scratch photos,
@@ -64,20 +64,21 @@ and serve photos only after login.
   security. Anyone with the link can fetch the design.
 
 ## Account + drafts (Supabase, optional)
-`feature/supabase-auth-foundation` ka login/dashboard live Creator ke saath
-joda gaya hai, apne tareeke se:
-- Recipient `/s/<id>` public hai, login nahi mangta — bilkul pehle jaisa.
-- Creator guest mode me pehle jaisa chalta hai. Upar account bar se login
-  (Google OAuth ya email/password) karne par "Mere drafts" milta hai:
-  design draft me save karo, baad me khol kar badlo, publish karke wahi
-  `/s/<id>` short link banao (Copy + WhatsApp).
-- Drafts Supabase `romantic_sites` table me owner-private (RLS) rehte hain;
+The login/dashboard from `feature/supabase-auth-foundation` is connected
+to the live Creator, in its own way:
+- The recipient `/s/<id>` page is public and does not ask for login — just like before.
+- The Creator works in guest mode just like before. Logging in from the
+  account bar at the top (Google OAuth or email/password) gives you
+  "My drafts": save a design as a draft, open and edit it later, and
+  publish it to make the same `/s/<id>` short link (Copy + WhatsApp).
+- Drafts stay owner-private (RLS) in the Supabase `romantic_sites` table;
   `content = { design, publishedId, publishedLink }`.
-- Runtime config: `GET /api/config` server env `SUPABASE_URL` +
-  `SUPABASE_ANON_KEY` (publishable key, public-safe) deta hai. Env na ho to
-  login button "Login abhi setup ho raha hai" dikhata hai, guest unaffected.
-- Activation: (1) Supabase SQL Editor me `supabase/schema.sql` chalao
-  (`publishing.sql` / `builder-storage.sql` feature branch ke hain, abhi
-  zaroori nahi), (2) hosting env me `SUPABASE_ANON_KEY` rakho (`SUPABASE_URL` branch wale
-  project par default hai, env se override ho sakta hai), (3) Supabase Auth me Email + Google provider on karo aur URL
-  Configuration me site URL (hosting prefix ke saath) allow karo.
+- Runtime config: `GET /api/config` returns the server env `SUPABASE_URL` +
+  `SUPABASE_ANON_KEY` (publishable key, public-safe). If the env is not set,
+  the login button shows "Login is being set up", and guests are unaffected.
+- Activation: (1) run `supabase/schema.sql` in the Supabase SQL Editor
+  (`publishing.sql` / `builder-storage.sql` are from the feature branch and
+  are not needed yet), (2) put `SUPABASE_ANON_KEY` in the hosting env
+  (`SUPABASE_URL` defaults to the branch project and can be overridden via
+  env), (3) turn on the Email + Google providers in Supabase Auth and allow
+  the site URL (with the hosting prefix) in URL Configuration.

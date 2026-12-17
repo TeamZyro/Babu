@@ -4,11 +4,11 @@
 // which is the earliest moment browsers allow sound.
 
 export const MUSIC_PRESETS = [
-  { id: 'piano', label: '🎹 Soft Piano', desc: 'Halki romantic piano dhun' },
-  { id: 'musicbox', label: '🎵 Music Box', desc: 'Chhoti ghanti jaisi meethi dhun' },
-  { id: 'violin', label: '🎻 Violin', desc: 'Dheemi, dil ko chhune wali' },
-  { id: 'lofi', label: '🌙 Lo-fi', desc: 'Warm aur sukoon bhari' },
-  { id: 'none', label: '🔇 Koi music nahi', desc: 'Bilkul shanti' },
+  { id: 'piano', label: '🎹 Soft Piano', desc: 'A soft romantic piano tune' },
+  { id: 'musicbox', label: '🎵 Music Box', desc: 'A sweet little music-box tune' },
+  { id: 'violin', label: '🎻 Violin', desc: 'Slow and heartfelt' },
+  { id: 'lofi', label: '🌙 Lo-fi', desc: 'Warm and calming' },
+  { id: 'none', label: '🔇 No music', desc: 'Complete silence' },
 ]
 export const MUSIC_IDS = MUSIC_PRESETS.map((p) => p.id)
 

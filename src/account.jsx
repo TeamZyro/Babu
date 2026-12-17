@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiUrl, shareLink } from './routing'
 
-const SETUP_MSG = 'Login abhi setup ho raha hai — bina login ke bhi link bana sakte ho 💖'
+const SETUP_MSG = 'Login is still being set up — you can still create a link without logging in 💖'
 
 function redirectUrl(basePath) {
   // OAuth ke baad wapas Creator par (hosting prefix ke saath bhi sahi)
@@ -79,7 +79,7 @@ export function AccountBar({ account, onLogin, onDrafts }) {
           <span className="account-who" title={user.email || ''}>👋 {displayName(user)}</span>
           <span className="account-actions">
             <button type="button" className="btn btn-ghost account-btn" onClick={onDrafts}>
-              📁 Mere drafts
+              📁 My drafts
             </button>
             <button type="button" className="btn btn-ghost account-btn" onClick={signOut}>
               Sign out
@@ -88,9 +88,9 @@ export function AccountBar({ account, onLogin, onDrafts }) {
         </>
       ) : (
         <>
-          <span className="account-who">Guest mode — bina login ke bhi chalega</span>
+          <span className="account-who">Guest mode — works without logging in</span>
           <button type="button" className="btn btn-ghost account-btn" onClick={onLogin} disabled={!ready}>
-            🔐 Login karo
+            🔐 Log in
           </button>
         </>
       )}
@@ -115,7 +115,7 @@ export function LoginModal({ account, basePath, onClose }) {
       provider: 'google',
       options: { redirectTo: redirectUrl(basePath) },
     })
-    if (err) { setError('Google login nahi khula. Email se try karo.'); setBusy(false) }
+    if (err) { setError('Google login did not open. Please try with email.'); setBusy(false) }
   }
 
   const submit = async (e) => {
@@ -130,7 +130,7 @@ export function LoginModal({ account, basePath, onClose }) {
         })
         if (err) throw err
         if (!data.session) {
-          setMessage('Account ban gaya! Email par confirmation link gaya hoga — use khol kar phir login karo. 💌')
+          setMessage('Your account is ready! A confirmation link should have been sent to your email — open it, then log in. 💌')
         } else onClose()
       } else {
         const { error: err } = await client().auth.signInWithPassword({ email: email.trim(), password })
@@ -138,7 +138,7 @@ export function LoginModal({ account, basePath, onClose }) {
         onClose()
       }
     } catch (err) {
-      setError(err?.message || 'Kuch gadbad ho gayi, phir try karo.')
+      setError(err?.message || 'Something went wrong. Please try again.')
     } finally {
       setBusy(false)
     }
@@ -148,42 +148,42 @@ export function LoginModal({ account, basePath, onClose }) {
     <div className="account-overlay" role="dialog" aria-modal="true" aria-label="Login"
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className="account-modal glass">
-        <button type="button" className="account-close" aria-label="Band karo" onClick={onClose}>✕</button>
+        <button type="button" className="account-close" aria-label="Close" onClick={onClose}>✕</button>
         <div className="account-heart">💖</div>
-        <h2 style={{ fontSize: '1.7rem' }}>{mode === 'signup' ? 'Account banao' : 'Wapas swagat hai'}</h2>
+        <h2 style={{ fontSize: '1.7rem' }}>{mode === 'signup' ? 'Create account' : 'Welcome back'}</h2>
         <p className="account-copy">
-          Login karne se tumhare drafts save rahenge — aadha banaya design baad me
-          khol kar pura kar sakte ho. Bina login ke bhi link banta hai.
+          Logging in keeps your drafts saved — you can open a half-finished design later
+          and complete it. You can still create a link without logging in.
         </p>
         {!account.configured && account.ready && (
           <p className="account-note" role="status">{account.setupMsg}</p>
         )}
         <button type="button" className="btn btn-ghost account-google" onClick={google} disabled={busy}>
-          <span className="account-gmark">G</span> Google se login karo
+          <span className="account-gmark">G</span> Log in with Google
         </button>
-        <div className="account-divider"><span>ya email se</span></div>
+        <div className="account-divider"><span>or with email</span></div>
         <form onSubmit={submit} className="account-form">
           <label className="field">
             <span>Email</span>
             <input type="email" value={email} required autoComplete="email"
-              placeholder="tum@example.com" onChange={(e) => setEmail(e.target.value)} />
+              placeholder="you@example.com" onChange={(e) => setEmail(e.target.value)} />
           </label>
           <label className="field">
             <span>Password</span>
             <input type="password" value={password} required minLength={6}
               autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-              placeholder="Kam se kam 6 characters" onChange={(e) => setPassword(e.target.value)} />
+              placeholder="At least 6 characters" onChange={(e) => setPassword(e.target.value)} />
           </label>
           <button className="btn account-submit" type="submit" disabled={busy}>
-            {busy ? 'Ek second…' : mode === 'signup' ? 'Account banao 💌' : 'Login karo 💖'}
+            {busy ? 'One second…' : mode === 'signup' ? 'Create account 💌' : 'Log in 💖'}
           </button>
         </form>
         {error && <p className="creator-error" role="alert">{error}</p>}
         {message && <p className="account-note" role="status">{message}</p>}
         <p className="account-switch">
-          {mode === 'signup' ? 'Pehle se account hai?' : 'Account nahi hai?'}{' '}
+          {mode === 'signup' ? 'Already have an account?' : 'Do not have an account?'}{' '}
           <button type="button" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setError(''); setMessage('') }}>
-            {mode === 'signup' ? 'Login karo' : 'Account banao'}
+            {mode === 'signup' ? 'Log in' : 'Create account'}
           </button>
         </p>
       </div>
@@ -193,16 +193,16 @@ export function LoginModal({ account, basePath, onClose }) {
 
 // ---------- drafts (romantic_sites) ----------
 const draftTitle = (design) =>
-  design?.name?.trim() ? `${design.name.trim()} ke liye surprise` : 'Bina naam wala draft'
+  design?.name?.trim() ? `Surprise for ${design.name.trim()}` : 'Untitled draft'
 
 const designBytes = (design) => new Blob([JSON.stringify(design || {})]).size
 
 export async function saveDraft(account, { id, design, published }) {
   const client = account.client.current
-  if (!client || !account.user) throw new Error('Pehle login karo, phir draft save hoga.')
+  if (!client || !account.user) throw new Error('Please log in first, then your draft can be saved.')
   const bytes = designBytes(design)
   if (bytes > 9 * 1024 * 1024) {
-    throw new Error('Draft bahut bada hai (photos/music zyada bade hain) — music file chhoti karo ya photos kam rakho, phir save karo.')
+    throw new Error('This draft is too large (the photos/music are too big) — please use a smaller music file or fewer photos, then save again.')
   }
   const content = { design, ...(published || {}) }
   const row = { title: draftTitle(design), content, updated_at: new Date().toISOString() }
@@ -210,14 +210,14 @@ export async function saveDraft(account, { id, design, published }) {
   if (id) {
     const { data, error } = await client.from('romantic_sites')
       .update(row).eq('id', id).select('id,title,content,is_published,updated_at').single()
-    if (error) throw new Error('Draft save nahi hua: ' + error.message)
+    if (error) throw new Error('Could not save the draft: ' + error.message)
     return { draft: data, big: bytes > 2.5 * 1024 * 1024 }
   }
   const slug = 'draft-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
   const { data, error } = await client.from('romantic_sites')
     .insert({ ...row, owner_id: account.user.id, slug })
     .select('id,title,content,is_published,updated_at').single()
-  if (error) throw new Error('Draft save nahi hua: ' + error.message)
+  if (error) throw new Error('Could not save the draft: ' + error.message)
   return { draft: data, big: bytes > 2.5 * 1024 * 1024 }
 }
 
@@ -233,7 +233,7 @@ export function DraftsDashboard({ account, basePath, currentDesign, onOpen, onCl
     const { data, error: err } = await client.from('romantic_sites')
       .select('id,title,content,is_published,updated_at')
       .order('updated_at', { ascending: false })
-    if (err) setError('Drafts load nahi hue: ' + err.message)
+    if (err) setError('Could not load drafts: ' + err.message)
     else setDrafts(data || [])
   }, [account.client])
 
@@ -249,11 +249,11 @@ export function DraftsDashboard({ account, basePath, currentDesign, onOpen, onCl
   }
 
   const remove = async (draft) => {
-    if (!window.confirm(`"${draft.title}" draft delete kar dein? Ye wapas nahi aayega.`)) return
+    if (!window.confirm(`Delete the draft "${draft.title}"? This cannot be undone.`)) return
     setBusyId(draft.id); setError('')
     const { error: err } = await account.client.current
       .from('romantic_sites').delete().eq('id', draft.id)
-    if (err) setError('Delete nahi hua: ' + err.message)
+    if (err) setError('Could not delete: ' + err.message)
     else setDrafts((d) => (d || []).filter((x) => x.id !== draft.id))
     setBusyId('')
   }
@@ -261,7 +261,7 @@ export function DraftsDashboard({ account, basePath, currentDesign, onOpen, onCl
   const publish = async (draft) => {
     const design = draft.content?.design
     if (!design?.name?.trim() || !design?.password?.trim()) {
-      setError('Publish se pehle draft khol kar naam aur special key bhar do.')
+      setError('Before publishing, open the draft and add a name and special key.')
       return
     }
     setBusyId(draft.id); setError('')
@@ -272,7 +272,7 @@ export function DraftsDashboard({ account, basePath, currentDesign, onOpen, onCl
         body: JSON.stringify({ design }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok || !data.id) throw new Error(data.error || 'Link nahi ban paya.')
+      if (!res.ok || !data.id) throw new Error(data.error || 'Could not create the link.')
       const published = { publishedId: data.id, publishedLink: shareLink(basePath, data.id) }
       const { draft: updated } = await saveDraft(account, { id: draft.id, design, published })
       setDrafts((d) => (d || []).map((x) => (x.id === draft.id ? updated : x)))
@@ -288,25 +288,25 @@ export function DraftsDashboard({ account, basePath, currentDesign, onOpen, onCl
   }
 
   return (
-    <div className="account-overlay" role="dialog" aria-modal="true" aria-label="Mere drafts"
+    <div className="account-overlay" role="dialog" aria-modal="true" aria-label="My drafts"
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className="account-modal account-drafts glass">
-        <button type="button" className="account-close" aria-label="Band karo" onClick={onClose}>✕</button>
-        <h2 style={{ fontSize: '1.7rem' }}>📁 Mere drafts</h2>
-        <p className="account-copy">Tumhare save kiye hue design — kholo, badlo, jab taiyaar ho publish karke link bhej do.</p>
+        <button type="button" className="account-close" aria-label="Close" onClick={onClose}>✕</button>
+        <h2 style={{ fontSize: '1.7rem' }}>📁 My drafts</h2>
+        <p className="account-copy">Your saved designs — open one, edit it, and when it is ready, publish it and send the link.</p>
         <button type="button" className="btn account-submit" onClick={createNew} disabled={busyId === 'new'}>
-          {busyId === 'new' ? 'Ban raha hai…' : '➕ Abhi wala design draft me save karo'}
+          {busyId === 'new' ? 'Creating…' : '➕ Save current design as a draft'}
         </button>
         {error && <p className="creator-error" role="alert">{error}</p>}
-        {drafts === null && !error && <p className="account-copy">Drafts load ho rahe hain…</p>}
+        {drafts === null && !error && <p className="account-copy">Loading drafts…</p>}
         {drafts !== null && drafts.length === 0 && (
-          <p className="account-copy">Abhi koi draft nahi hai. Upar wale button se pehla draft save karo 💖</p>
+          <p className="account-copy">No drafts yet. Use the button above to save your first draft 💖</p>
         )}
         <div className="draft-list">
           {(drafts || []).map((draft) => {
             const link = draft.content?.publishedLink
             const when = draft.updated_at
-              ? new Date(draft.updated_at).toLocaleString('hi-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+              ? new Date(draft.updated_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
               : ''
             return (
               <div className="draft-item" key={draft.id}>
@@ -316,23 +316,23 @@ export function DraftsDashboard({ account, basePath, currentDesign, onOpen, onCl
                     ? <span className="draft-badge">Live 💖</span>
                     : <span className="draft-badge draft-badge-dim">Draft</span>}
                 </div>
-                {when && <small className="draft-when">Aakhri badlaav: {when}</small>}
+                {when && <small className="draft-when">Last edited: {when}</small>}
                 {link && <div className="result-link draft-link">{link}</div>}
                 <div className="draft-actions">
                   <button type="button" className="btn btn-ghost account-btn"
-                    onClick={() => { onEditing(draft.id); onOpen(draft) }}>✏️ Kholo</button>
+                    onClick={() => { onEditing(draft.id); onOpen(draft) }}>✏️ Open</button>
                   <button type="button" className="btn btn-ghost account-btn"
                     disabled={busyId === draft.id} onClick={() => publish(draft)}>
-                    {busyId === draft.id ? 'Publish ho raha…' : link ? '🔁 Naya link banao' : '🚀 Publish karo'}
+                    {busyId === draft.id ? 'Publishing…' : link ? '🔁 Create new link' : '🚀 Publish'}
                   </button>
                   {link && (
                     <>
                       <button type="button" className="btn btn-ghost account-btn" onClick={() => copy(draft)}>
-                        {copiedId === draft.id ? '✅ Copy ho gaya' : '📋 Copy'}
+                        {copiedId === draft.id ? '✅ Copied' : '📋 Copy'}
                       </button>
                       <a className="btn btn-ghost account-btn" style={{ textDecoration: 'none' }}
                         target="_blank" rel="noreferrer"
-                        href={`https://wa.me/?text=${encodeURIComponent(`Tumhare liye ek chhota sa surprise hai 💖\n${link}\nHint gate par milega… 😉`)}`}>
+                        href={`https://wa.me/?text=${encodeURIComponent(`I have a little surprise for you 💖\n${link}\nYou will find the hint at the gate… 😉`)}`}>
                         WhatsApp
                       </a>
                     </>

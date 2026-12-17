@@ -83,19 +83,19 @@ export default function App() {
         <div className="gate-card glass">
           <div className="big-heart" style={{ display: 'inline-block' }}><HeartIcon /></div>
           {designState === 'loading' && (
-            <><h1 style={{ fontSize: '1.8rem' }}>Surprise load ho raha hai… 💖</h1>
-            <p>Ek second, dil wala darwaza khul raha hai.</p></>
+            <><h1 style={{ fontSize: '1.8rem' }}>Your surprise is loading… 💖</h1>
+            <p>Just a second, the door to my heart is opening.</p></>
           )}
           {designState === 'notfound' && (
-            <><h1 style={{ fontSize: '1.8rem' }}>Ye link nahi mila 🥺</h1>
-            <p>Link galat ya purana ho sakta hai. Jisne bheja tha, usse naya link maang lo.</p>
+            <><h1 style={{ fontSize: '1.8rem' }}>We couldn't find this link 🥺</h1>
+            <p>This link may be wrong or old. Please ask the person who sent it for a new link.</p>
             <a className="btn" style={{ textDecoration: 'none', display: 'inline-block', marginTop: '.6rem' }}
-              href={createLink(route.basePath)}>Apna link banao 💌</a></>
+              href={createLink(route.basePath)}>Create your own link 💌</a></>
           )}
           {designState === 'error' && (
-            <><h1 style={{ fontSize: '1.8rem' }}>Kuch gadbad ho gayi 😢</h1>
-            <p>Internet check karke page phir se kholo.</p>
-            <button className="btn" onClick={() => window.location.reload()}>Phir try karo</button></>
+            <><h1 style={{ fontSize: '1.8rem' }}>Something went wrong 😢</h1>
+            <p>Please check your internet and open this page again.</p>
+            <button className="btn" onClick={() => window.location.reload()}>Try again</button></>
           )}
         </div>
         <TapHearts />
@@ -110,7 +110,7 @@ export default function App() {
     <Reasons key="reasons" />,
     <Gift key="gift" />,
     <Countdown key="countdown" />,
-    <Suspense key="museum" fallback={<section className="sec" style={{ textAlign: 'center' }}><h2>🏛️ Museum khul raha hai…</h2><p className="sub">Ek second, dil wale darwaze khul rahe hain 💖</p></section>}>
+    <Suspense key="museum" fallback={<section className="sec" style={{ textAlign: 'center' }}><h2>🏛️ The museum is opening…</h2><p className="sub">Just a second, the doors to my heart are opening 💖</p></section>}>
       <Museum onDone={() => go(STEPS.length - 1)} onBack={() => go(STEPS.length - 3)} />
     </Suspense>,
     <Final key="final" onRestart={() => go(0)} />,
@@ -130,7 +130,7 @@ export default function App() {
               className={'music-toggle' + (musicOn ? ' on' : ' off')}
               data-testid="music-toggle"
               aria-pressed={musicOn}
-              aria-label={musicOn ? 'Music band karo' : 'Music chalao'}
+              aria-label={musicOn ? 'Turn music off' : 'Turn music on'}
               onClick={() => setMusicOn(toggleMusic())}
             >
               {musicOn ? '🎵' : '🔇'}<span>Music</span>
@@ -168,14 +168,14 @@ export default function App() {
           {STEPS[step].id !== 'museum' && (
           <div className="journey-nav">
             <button className="btn btn-ghost" onClick={() => go(step - 1)} disabled={step === 0}>
-              ← Peeche
+              ← Back
             </button>
             {step < STEPS.length - 1 ? (
               <button className="btn" onClick={() => go(step + 1)}>
-                {step === STEPS.length - 2 ? 'Aakhri page ❤️' : 'Aage badho →'}
+                {step === STEPS.length - 2 ? 'Last page ❤️' : 'Next →'}
               </button>
             ) : (
-              <button className="btn" onClick={() => go(0)}>Shuru se ↺</button>
+              <button className="btn" onClick={() => go(0)}>Start again ↺</button>
             )}
           </div>
           )}

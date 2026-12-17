@@ -100,11 +100,11 @@ export function Creator({ basePath }) {
     const typeOk = file.type.startsWith('audio/') ||
       ((file.type === '' || file.type === 'application/octet-stream') && mimeByExt[ext])
     if (!typeOk) {
-      setError('Music file choose karo — MP3, M4A, AAC, OGG ya WAV chalegi.')
+      setError('Please choose a music file — MP3, M4A, AAC, OGG or WAV will work.')
       return
     }
     if (file.size > MAX_MUSIC_BYTES) {
-      setError(`Music file bahut badi hai (${(file.size / 1024 / 1024).toFixed(1)} MB) — 6 MB tak ki file lagao, MP3 best rahegi.`)
+      setError(`This music file is too big (${(file.size / 1024 / 1024).toFixed(1)} MB) — please use a file up to 6 MB. MP3 is best.`)
       return
     }
     const reader = new FileReader()
@@ -119,7 +119,7 @@ export function Creator({ basePath }) {
       setMusicName(file.name.slice(0, 120))
       setMusicSize(file.size)
     }
-    reader.onerror = () => setError('Music file padh nahi paya. Dusri file try karo.')
+    reader.onerror = () => setError('Could not read that music file. Please try another file.')
     reader.readAsDataURL(file)
   }
 
@@ -136,12 +136,12 @@ export function Creator({ basePath }) {
     setError('')
     const list = [...files].filter((f) => f.type.startsWith('image/'))
     if (!list.length) {
-      setError('Photo file choose karo (JPG/PNG). Kuch phones ki HEIC photo yahan nahi khulti — screenshot leke wo upload kar do.')
+      setError('Please choose a photo file (JPG/PNG). HEIC photos from some phones do not open here — take a screenshot and upload that instead.')
       return
     }
     const room = MAX_PHOTOS - photos.length
     if (room <= 0) {
-      setError(`Zyada se zyada ${MAX_PHOTOS} photos hi dal sakte ho.`)
+      setError(`You can add up to ${MAX_PHOTOS} photos.`)
       return
     }
     setPhotoBusy(true)
@@ -152,9 +152,9 @@ export function Creator({ basePath }) {
         added.push({ src, caption: '', date: '', note: '' })
       }
       setPhotos((p) => [...p, ...added].slice(0, MAX_PHOTOS))
-      if (list.length > room) setError(`Sirf pehli ${room} photo li gayi — total ${MAX_PHOTOS} se zyada nahi ho sakti.`)
+      if (list.length > room) setError(`Only the first ${room} photo(s) were added — you cannot have more than ${MAX_PHOTOS} in total.`)
     } catch {
-      setError('Ek photo padh nahi paya. Dusri photo try karo (JPG/PNG best rahegi).')
+      setError('Could not read one photo. Please try another photo (JPG/PNG is best).')
     } finally {
       setPhotoBusy(false)
       if (fileRef.current) fileRef.current.value = ''
@@ -203,10 +203,10 @@ export function Creator({ basePath }) {
       const { draft, big } = await saveDraft(account, { id: editingDraftId, design: buildDesign() })
       setEditingDraftId(draft.id)
       setDraftMsg(big
-        ? 'Draft save ho gaya 💖 (photos/music bade hain, isliye draft bhi bada hai — chalega, bas load thoda slow ho sakta hai.)'
-        : 'Draft save ho gaya 💖 "Mere drafts" me milega.')
+        ? 'Draft saved 💖 (your photos/music are large, so the draft is large too — it will work, it may just load a little slowly.)'
+        : 'Draft saved 💖 You will find it in "My drafts".')
     } catch (err) {
-      setError(err.message || 'Draft save nahi hua.')
+      setError(err.message || 'Could not save the draft.')
     } finally { setDraftBusy(false) }
   }
 
@@ -215,14 +215,14 @@ export function Creator({ basePath }) {
     setError('')
     setResult(null)
     setCopied(false)
-    if (!name.trim()) return setError('Jiske liye bana rahe ho, uska naam likho.')
-    if (!password.trim()) return setError('Ek special key (password) rakho — wahi dalne par surprise khulega.')
-    if (password.trim().length > 64) return setError('Special key thodi chhoti rakho (64 characters tak).')
+    if (!name.trim()) return setError('Please enter the name of the person you are making this for.')
+    if (!password.trim()) return setError('Please set a special key (password) — the surprise will open only when they enter it.')
+    if (password.trim().length > 64) return setError('Please keep the special key a little shorter (up to 64 characters).')
     const cleanLetters = letters
       .map((l) => ({ title: l.title.trim(), body: l.body.trim() }))
       .filter((l) => l.title || l.body)
-    if (!cleanLetters.length) return setError('Kam se kam ek letter to rakho.')
-    if (!finalMessage.trim()) return setError('Aakhri message khaali mat chhodo.')
+    if (!cleanLetters.length) return setError('Please keep at least one letter.')
+    if (!finalMessage.trim()) return setError('Please do not leave the final message empty.')
 
     const design = buildDesign()
     stopMusic(); setPreviewing(false)
@@ -235,7 +235,7 @@ export function Creator({ basePath }) {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data.id) {
-        throw new Error(data.error || 'Link nahi ban paya. Thodi der baad phir try karo.')
+        throw new Error(data.error || 'Could not create the link. Please try again in a little while.')
       }
       const link = shareLink(basePath, data.id)
       setResult({ link, storage: data.storage })
@@ -245,7 +245,7 @@ export function Creator({ basePath }) {
       }
       setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80)
     } catch (err) {
-      setError(err.message || 'Link nahi ban paya. Internet check karke phir try karo.')
+      setError(err.message || 'Could not create the link. Please check your internet and try again.')
     } finally {
       setBusy(false)
     }
@@ -268,7 +268,7 @@ export function Creator({ basePath }) {
   }
 
   const waText = result
-    ? encodeURIComponent(`Tumhare liye ek chhota sa surprise hai ${name.trim() ? name.trim() + ' ' : ''}💖\n${result.link}\nHint gate par milega… 😉`)
+    ? encodeURIComponent(`I have a little surprise for you${name.trim() ? ', ' + name.trim() : ''} 💖\n${result.link}\nYou will find the hint at the gate… 😉`)
     : ''
 
   return (
@@ -277,64 +277,64 @@ export function Creator({ basePath }) {
       <Floaters n={16} />
       <Fliers n={3} />
       <form className="creator-card glass" onSubmit={generate} noValidate>
-        <a className="creator-back" href={basePath || '/'}><ArrowLeft size={16} /> Wapas</a>
+        <a className="creator-back" href={basePath || '/'}><ArrowLeft size={16} /> Back</a>
         <div className="big-heart" style={{ display: 'inline-block' }}><Heart /></div>
-        <h1 style={{ fontSize: '2rem' }}>Apna Love Link Banao 💌</h1>
+        <h1 style={{ fontSize: '2rem' }}>Create Your Love Link 💌</h1>
         <p className="sub" style={{ marginBottom: '1.2rem' }}>
-          Naam, photos aur letters design karo — phir ek chhota sa link banega.
-          Wo link jise bhejoge, use scratch photos, letters aur 3D museum wala poora surprise milega.
+          Design it with a name, photos and letters — then a short link will be created.
+          Whoever you send it to will get the full surprise, with scratch photos, letters and a 3D museum.
         </p>
 
         <AccountBar account={account}
           onLogin={() => setShowLogin(true)}
           onDrafts={() => setShowDrafts(true)} />
         {account.user && editingDraftId && (
-          <p className="account-note" role="status">✏️ Draft edit kar rahe ho — badlaav save karne ke liye neeche "Draft save karo" dabao.</p>
+          <p className="account-note" role="status">✏️ You are editing a draft — tap "Save draft" below to save your changes.</p>
         )}
 
         <label className="field">
-          <span>Jiske liye bana rahe ho, uska naam *</span>
+          <span>Name of the person this is for *</span>
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60}
-            placeholder="Jaise: Priya" autoComplete="off" />
+            placeholder="For example: Priya" autoComplete="off" />
         </label>
 
         <label className="field">
-          <span>Tumhara naam (jo chat me dikhega)</span>
+          <span>Your name (shown in the chat)</span>
           <input value={creatorName} onChange={(e) => setCreatorName(e.target.value)} maxLength={60}
-            placeholder="Jaise: Arjun" autoComplete="off" />
-          <small>Museum me tumhara saathi character tumhare naam se baat karega — chat me yahi naam aayega.</small>
+            placeholder="For example: Arjun" autoComplete="off" />
+          <small>In the museum, your partner character will talk using your name — this is the name shown in the chat.</small>
         </label>
 
         <label className="field">
           <span>Special key (password) *</span>
           <input value={password} onChange={(e) => setPassword(e.target.value)} maxLength={64}
-            placeholder="Jaise koi date ya number" autoComplete="off" />
-          <small>Ye key sirf jise link bhejoge uske liye hai — bina iske surprise nahi khulega.</small>
+            placeholder="For example, a date or a number" autoComplete="off" />
+          <small>This key is only for the person you send the link to — without it, the surprise will not open.</small>
         </label>
 
         <label className="field">
-          <span>Key ka hint (jo link kholega use dikhega)</span>
+          <span>Hint for the key (shown to whoever opens the link)</span>
           <input value={hint} onChange={(e) => setHint(e.target.value)} maxLength={120}
-            placeholder="Jaise: hamari pehli mulaqat ki date" autoComplete="off" />
-          <small>Hint gate par dikhega taaki use key yaad aa jaye.</small>
+            placeholder="For example: the date we first met" autoComplete="off" />
+          <small>The hint will be shown at the gate to help them remember the key.</small>
         </label>
 
         <label className="field">
-          <span>Tumhara sign-off</span>
+          <span>Your sign-off</span>
           <input value={signOff} onChange={(e) => setSignOff(e.target.value)} maxLength={80}
             placeholder="Only Yours." autoComplete="off" />
         </label>
 
         <div className="field">
-          <span>Photos (zyada se zyada {MAX_PHOTOS}) — scratch karne par khulengi</span>
+          <span>Photos (up to {MAX_PHOTOS}) — they will open when scratched</span>
           <div className="photo-grid">
             {photos.map((p, i) => (
               <div className="photo-item" key={i}>
                 <img src={p.src} alt={p.caption || `Photo ${i + 1}`} />
-                <input value={p.caption} maxLength={120} placeholder="Caption likho…"
+                <input value={p.caption} maxLength={120} placeholder="Write a caption…"
                   aria-label={`Photo ${i + 1} caption`}
                   onChange={(e) => setPhotos((arr) => arr.map((x, k) => k === i ? { ...x, caption: e.target.value } : x))} />
-                <button type="button" className="photo-remove" aria-label={`Photo ${i + 1} hatao`}
+                <button type="button" className="photo-remove" aria-label={`Remove photo ${i + 1}`}
                   onClick={() => setPhotos((arr) => arr.filter((_, k) => k !== i))}>
                   <Trash2 size={15} />
                 </button>
@@ -344,25 +344,25 @@ export function Creator({ basePath }) {
               <button type="button" className="photo-add" disabled={photoBusy}
                 onClick={() => fileRef.current?.click()}>
                 <ImagePlus size={28} />
-                <b>{photoBusy ? 'Photo taiyaar ho rahi hai…' : 'Photo add karo'}</b>
+                <b>{photoBusy ? 'Preparing photo…' : 'Add a photo'}</b>
                 <small>{photos.length}/{MAX_PHOTOS} photos</small>
               </button>
             )}
           </div>
           <input ref={fileRef} type="file" accept="image/*" multiple hidden
-            aria-label="Photos upload karo"
+            aria-label="Upload photos"
             onChange={(e) => addPhotos(e.target.files)} />
-          <small>Photo nahi daloge to sundar gradient wale cards khulenge — chalega, lekin asli photo ka maza alag hai.</small>
+          <small>If you do not add photos, pretty gradient cards will open instead — that works too, but real photos feel extra special.</small>
         </div>
 
         <div className="field">
-          <span>Letters — “Open when…” wale</span>
+          <span>Letters — the “Open when…” ones</span>
           {letters.map((l, i) => (
             <div className="letter-edit" key={i}>
               <div className="letter-edit-head">
                 <input value={l.title} maxLength={120} aria-label={`Letter ${i + 1} title`}
                   onChange={(e) => setLetters((arr) => arr.map((x, k) => k === i ? { ...x, title: e.target.value } : x))} />
-                <button type="button" className="icon-btn" aria-label={`Letter ${i + 1} hatao`}
+                <button type="button" className="icon-btn" aria-label={`Remove letter ${i + 1}`}
                   onClick={() => setLetters((arr) => arr.filter((_, k) => k !== i))}>
                   <Trash2 size={15} />
                 </button>
@@ -374,27 +374,27 @@ export function Creator({ basePath }) {
           {letters.length < MAX_LETTERS && (
             <button type="button" className="btn btn-ghost small-btn"
               onClick={() => setLetters((arr) => [...arr, { title: 'Open when…', body: '' }])}>
-              <Plus size={15} /> Ek aur letter
+              <Plus size={15} /> Add another letter
             </button>
           )}
         </div>
 
         <label className="field">
-          <span>Reasons — ek line me ek reason ({reasons.length} reasons)</span>
+          <span>Reasons — one reason per line ({reasons.length} reasons)</span>
           <textarea value={reasonsText} rows={6} onChange={(e) => setReasonsText(e.target.value)} />
-          <small>Har tap par ek reason khulega. Chaho to kam-zyada kar lo.</small>
+          <small>One reason will open with each tap. Add or remove as many as you like.</small>
         </label>
 
         <label className="field">
-          <span>Agli mulaqat ki date (optional)</span>
+          <span>Date you next meet (optional)</span>
           <input type="datetime-local" value={meetingDate}
             onChange={(e) => setMeetingDate(e.target.value)} />
-          <small>Date doge to countdown chalega.</small>
+          <small>If you add a date, a countdown will run.</small>
         </label>
 
         <div className="field">
-          <span>Background music — link khulte hi auto-play hoga 🎶</span>
-          <div className="music-grid" role="radiogroup" aria-label="Background music choose karo">
+          <span>Background music — it will auto-play when the link opens 🎶</span>
+          <div className="music-grid" role="radiogroup" aria-label="Choose background music">
             {MUSIC_PRESETS.map((p) => (
               <button type="button" key={p.id} role="radio" aria-checked={music === p.id}
                 className={'music-card' + (music === p.id ? ' selected' : '')}
@@ -410,42 +410,42 @@ export function Creator({ basePath }) {
             {!musicFile ? (
               <button type="button" className="btn btn-ghost small-btn"
                 onClick={() => musicRef.current?.click()}>
-                📁 Apni gallery se music lagao
+                📁 Add music from your gallery
               </button>
             ) : (
               <div className="music-file-row">
-                <span className="music-file-name">✅ Music add ho gaya — 🎧 {musicName} ({(musicSize / 1024 / 1024).toFixed(1)} MB)</span>
+                <span className="music-file-name">✅ Music added — 🎧 {musicName} ({(musicSize / 1024 / 1024).toFixed(1)} MB)</span>
                 <button type="button" className="btn btn-ghost small-btn" onClick={removeMusicFile}>
-                  <Trash2 size={14} /> Hatao
+                  <Trash2 size={14} /> Remove
                 </button>
               </div>
             )}
             <small>
               {musicFile
-                ? 'Tumhari gallery wala music hi bajega — upar wale preset ki jagah yahi chalega.'
-                : 'Device se apna gaana bhi laga sakte ho (6 MB tak, MP3 best). Laga diya to preset ki jagah wahi bajega.'}
+                ? 'Your gallery music will play instead of the preset above.'
+                : 'You can also add your own song from your device (up to 6 MB, MP3 is best). If you add one, it will play instead of the preset.'}
             </small>
           </div>
           {(musicFile || music !== 'none') && (
             <button type="button" className="btn btn-ghost small-btn" onClick={togglePreview}>
-              {previewing ? '⏹ Preview band karo' : '▶ Sun kar dekho'}
+              {previewing ? '⏹ Stop preview' : '▶ Listen to preview'}
             </button>
           )}
-          <small>Jo music choose karoge, wahi uske link par apne aap bajega — koi play button nahi dabana padega.</small>
+          <small>The music you choose will play automatically on their link — no play button needed.</small>
         </div>
 
         <label className="field">
-          <span>Aakhri message</span>
+          <span>Final message</span>
           <textarea value={finalMessage} rows={5} maxLength={2000}
             onChange={(e) => setFinalMessage(e.target.value)} />
         </label>
 
-        <div className="creator-preview" aria-label="Chhota preview">
+        <div className="creator-preview" aria-label="Small preview">
           <Sparkles size={18} />
           <p>
-            <b>{name.trim() || 'Uske'}</b> ke liye surprise taiyaar hai — {photos.length} photo
+            A surprise is ready for <b>{name.trim() || 'them'}</b> — {photos.length} photo
             {photos.length === 1 ? '' : 's'}, {letters.length} letters, {reasons.length} reasons,
-            scratch cards aur 3D museum ke saath. 💖
+            with scratch cards and a 3D museum. 💖
           </p>
           {photos[0] && <img src={photos[0].src} alt="" />}
         </div>
@@ -456,36 +456,36 @@ export function Creator({ basePath }) {
         {account.user && (
           <button type="button" className="btn btn-ghost creator-draft-save"
             onClick={saveCurrentDraft} disabled={draftBusy || busy || photoBusy}>
-            {draftBusy ? 'Draft save ho raha hai…' : editingDraftId ? '💾 Draft save karo (badlaav)' : '💾 Draft save karo'}
+            {draftBusy ? 'Saving draft…' : editingDraftId ? '💾 Save draft (changes)' : '💾 Save draft'}
           </button>
         )}
 
         <button className="btn creator-generate" type="submit" disabled={busy || photoBusy}>
           <Link2 size={18} style={{ display: 'inline', marginRight: 7, verticalAlign: -3 }} />
-          {busy ? 'Link ban raha hai…' : 'Link Generate Karo 💖'}
+          {busy ? 'Creating your link…' : 'Generate Link 💖'}
         </button>
 
         {result && (
           <div className="creator-result" ref={resultRef} role="status">
-            <h2 style={{ fontSize: '1.6rem' }}>Link ban gaya! 🎉</h2>
-            <p>Ye link bhej do — aur special key alag se bata dena.</p>
+            <h2 style={{ fontSize: '1.6rem' }}>Your link is ready! 🎉</h2>
+            <p>Send this link — and share the special key separately.</p>
             <div className="result-link">{result.link}</div>
             <div className="result-actions">
               <button type="button" className="btn" onClick={copyLink}>
                 {copied ? <Check size={16} style={{ display: 'inline', marginRight: 6, verticalAlign: -3 }} /> : <Copy size={16} style={{ display: 'inline', marginRight: 6, verticalAlign: -3 }} />}
-                {copied ? 'Copy ho gaya!' : 'Link Copy Karo'}
+                {copied ? 'Copied!' : 'Copy Link'}
               </button>
               <a className="btn btn-ghost" style={{ textDecoration: 'none' }}
                 href={`https://wa.me/?text=${waText}`} target="_blank" rel="noreferrer">
-                WhatsApp par bhejo
+                Send on WhatsApp
               </a>
               <a className="btn btn-ghost" style={{ textDecoration: 'none' }}
                 href={result.link} target="_blank" rel="noreferrer">
-                Khud dekh lo 👀
+                See it yourself 👀
               </a>
             </div>
             {result.storage === 'memory' && (
-              <small className="result-note">Note: abhi test mode hai (database juda nahi hai) — server restart hote hi ye link kaam nahi karega.</small>
+              <small className="result-note">Note: this is test mode right now (no database connected) — this link will stop working when the server restarts.</small>
             )}
           </div>
         )}

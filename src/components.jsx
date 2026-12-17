@@ -48,7 +48,7 @@ export function Gate({ onUnlock, createHref }) {
             <button className="btn" type="submit"><Heart size={16} style={{ display: 'inline', marginRight: 6, verticalAlign: -2 }} fill="currentColor" />Unlock</button>
             {createHref && (
               <p style={{ margin: '1.1rem 0 0' }}>
-                <a className="create-entry" href={createHref}>💌 Apna link banao — kisi ke liye surprise design karo</a>
+                <a className="create-entry" href={createHref}>💌 Create your own link — design a surprise for someone</a>
               </p>
             )}
           </form>
@@ -79,7 +79,7 @@ export function Hero({ onNext }) {
       <div style={{ display: 'flex', gap: '.8rem', flexWrap: 'wrap', justifyContent: 'center' }}>
         <button className="btn" onClick={onNext}>Enter Our Love Story ❤️</button>
       </div>
-      <p className="sub" style={{ margin: 0 }}>Ek-ek karke saari surprises khulengi — bas Next dabate jao 💖</p>
+      <p className="sub" style={{ margin: 0 }}>Every surprise will open one by one — just keep tapping Next 💖</p>
     </header>
   )
 }
@@ -90,7 +90,7 @@ export function Gallery() {
   return (
     <section id="memories" className="sec">
       <h2>Our Memories</h2>
-      <p className="sub">Har photo par scratch karo — ungli ghumao, yaad khul jayegi. 💝</p>
+      <p className="sub">Scratch each photo — move your finger over it to reveal a memory. 💝</p>
       <div className="grid">
         {cfg.photos.map((p, i) => (
           <ScratchCard key={i} p={p} i={i}
@@ -245,7 +245,7 @@ export function Final({ onRestart }) {
       <div style={{ textAlign: 'center', marginTop: '1.5rem' }}><div className="big-heart" style={{ display: 'inline-block' }}><Heart /></div></div>
       {onRestart && (
         <div style={{ textAlign: 'center', marginTop: '1rem' }}>
-          <button className="btn" onClick={onRestart}>Shuru se phir dekho ↺</button>
+          <button className="btn" onClick={onRestart}>Watch it again from the start ↺</button>
         </div>
       )}
       <div className="foot-gap" />

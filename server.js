@@ -106,40 +106,40 @@ class ApiError extends Error {
 
 const str = (v, max, field) => {
   if (v === undefined || v === null) return ''
-  if (typeof v !== 'string') throw new ApiError(400, `${field} galat hai.`)
-  if (v.length > max) throw new ApiError(400, `${field} bahut lamba hai.`)
+  if (typeof v !== 'string') throw new ApiError(400, `${field} is not valid.`)
+  if (v.length > max) throw new ApiError(400, `${field} is too long.`)
   return v
 }
 
 function validateMusicFile(value) {
   if (value === undefined || value === null || value === '') return ''
   if (typeof value !== 'string' || value.length > 8500000) {
-    throw new ApiError(400, 'Music file bahut badi hai — 6 MB tak ki MP3 file lagao.')
+    throw new ApiError(400, 'The music file is too large — please use an MP3 file up to 6 MB.')
   }
   if (!/^data:audio\/(mpeg|mp3|mp4|x-m4a|aac|ogg|wav|webm|flac);base64,[A-Za-z0-9+/=]+$/.test(value)) {
-    throw new ApiError(400, 'Music file ka format sahi nahi hai — MP3, M4A, OGG ya WAV lagao.')
+    throw new ApiError(400, 'The music file format is not supported — please use MP3, M4A, OGG or WAV.')
   }
   return value
 }
 
 function cleanDesign(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    throw new ApiError(400, 'Design nahi mila.')
+    throw new ApiError(400, 'Design not found.')
   }
-  const name = str(raw.name, 60, 'Naam').trim()
+  const name = str(raw.name, 60, 'Name').trim()
   const password = str(raw.password, 64, 'Special key').trim()
-  if (!name) throw new ApiError(400, 'Naam zaroori hai.')
-  if (!password) throw new ApiError(400, 'Special key zaroori hai.')
+  if (!name) throw new ApiError(400, 'Name is required.')
+  if (!password) throw new ApiError(400, 'Special key is required.')
 
   const photosIn = raw.photos === undefined ? [] : raw.photos
   if (!Array.isArray(photosIn) || photosIn.length > 10) {
-    throw new ApiError(400, 'Photos zyada se zyada 10 ho sakti hain.')
+    throw new ApiError(400, 'You can add up to 10 photos.')
   }
   const photos = photosIn.map((p, i) => {
-    if (!p || typeof p !== 'object') throw new ApiError(400, `Photo ${i + 1} galat hai.`)
+    if (!p || typeof p !== 'object') throw new ApiError(400, `Photo ${i + 1} is not valid.`)
     const src = str(p.src, 1800000, `Photo ${i + 1}`)
     if (src && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(src)) {
-      throw new ApiError(400, `Photo ${i + 1} ka format sahi nahi hai.`)
+      throw new ApiError(400, `Photo ${i + 1} has an unsupported format.`)
     }
     return {
       src,
@@ -151,7 +151,7 @@ function cleanDesign(raw) {
 
   const lettersIn = raw.letters === undefined ? [] : raw.letters
   if (!Array.isArray(lettersIn) || lettersIn.length > 10) {
-    throw new ApiError(400, 'Letters zyada se zyada 10 ho sakte hain.')
+    throw new ApiError(400, 'You can add up to 10 letters.')
   }
   const letters = lettersIn.map((l) => ({
     title: str(l?.title, 120, 'Letter title'),
@@ -160,18 +160,18 @@ function cleanDesign(raw) {
 
   const reasonsIn = raw.reasons === undefined ? [] : raw.reasons
   if (!Array.isArray(reasonsIn) || reasonsIn.length > 120) {
-    throw new ApiError(400, 'Reasons zyada se zyada 120 ho sakte hain.')
+    throw new ApiError(400, 'You can add up to 120 reasons.')
   }
   const reasons = reasonsIn.map((r) => str(r, 200, 'Reason')).filter((r) => r.trim())
 
   const meetingDate = str(raw.meetingDate, 40, 'Meeting date')
   if (meetingDate && Number.isNaN(Date.parse(meetingDate))) {
-    throw new ApiError(400, 'Meeting date sahi nahi hai.')
+    throw new ApiError(400, 'Meeting date is not valid.')
   }
 
   const design = {
     name,
-    creatorName: str(raw.creatorName, 60, 'Tumhara naam').trim(),
+    creatorName: str(raw.creatorName, 60, 'Your name').trim(),
     password,
     hint: str(raw.hint, 120, 'Hint'),
     signOff: str(raw.signOff, 80, 'Sign-off'),
@@ -181,8 +181,8 @@ function cleanDesign(raw) {
     meetingDate,
     music: ['piano', 'musicbox', 'violin', 'lofi', 'none'].includes(raw.music) ? raw.music : 'piano',
     musicFile: validateMusicFile(raw.musicFile),
-    musicName: str(raw.musicName, 120, 'Music ka naam'),
-    finalMessage: str(raw.finalMessage, 2000, 'Aakhri message'),
+    musicName: str(raw.musicName, 120, 'Music name'),
+    finalMessage: str(raw.finalMessage, 2000, 'Final message'),
   }
   if (raw.surprise && typeof raw.surprise === 'object') {
     design.surprise = {
@@ -229,7 +229,7 @@ function readBody(req) {
       chunks.push(chunk)
     })
     req.on('end', () => {
-      if (tooBig) reject(new ApiError(413, 'Design bahut bada hai — photos ya music file chhoti karo (music 6 MB tak, photos kam rakho).'))
+      if (tooBig) reject(new ApiError(413, 'The design is too large — please use smaller photos or a smaller music file (music up to 6 MB, and fewer photos).'))
       else resolve(Buffer.concat(chunks).toString('utf8'))
     })
     req.on('error', reject)
@@ -252,7 +252,7 @@ async function handleApi(req, res, id) {
       payload = JSON.parse(await readBody(req))
     } catch (err) {
       if (err instanceof ApiError) throw err
-      throw new ApiError(400, 'Data padh nahi paya.')
+      throw new ApiError(400, 'Could not read the data.')
     }
     const design = cleanDesign(payload?.design)
     for (let attempt = 0; attempt < 8; attempt++) {
@@ -261,11 +261,11 @@ async function handleApi(req, res, id) {
         return sendJson(res, 201, { id: newId, storage: storageKind() })
       }
     }
-    throw new ApiError(500, 'Link nahi ban paya, phir try karo.')
+    throw new ApiError(500, 'Could not create the link. Please try again.')
   }
   if (id && req.method === 'GET') {
     const design = await loadPage(id)
-    if (!design) return sendJson(res, 404, { error: 'Ye link nahi mila.' })
+    if (!design) return sendJson(res, 404, { error: 'This link was not found.' })
     return sendJson(res, 200, { id, design, storage: storageKind() })
   }
   return sendJson(res, 405, { error: 'Method not allowed.' })
@@ -324,7 +324,7 @@ createServer(async (req, res) => {
     if (err instanceof ApiError) return sendJson(res, err.status, { error: err.message })
     if (storageKind() === 'mongo' && req.url.includes('/api/')) {
       console.error('MongoDB error:', err.message)
-      return sendJson(res, 503, { error: 'Database se jud nahi paya. Thodi der baad try karo.' })
+      return sendJson(res, 503, { error: 'Could not connect to the database. Please try again in a little while.' })
     }
     console.error(err)
     if (!res.headersSent) {
@@ -335,6 +335,6 @@ createServer(async (req, res) => {
 }).listen(port, '0.0.0.0', () => {
   console.log(`Babu site running on http://0.0.0.0:${port}`)
   if (storageKind() === 'memory') {
-    console.log('WARNING: MONGO_URI set nahi hai — short links memory me rahenge, restart par ud jayenge.')
+    console.log('WARNING: MONGO_URI is not set — short links will stay in memory and will be lost on restart.')
   }
 })

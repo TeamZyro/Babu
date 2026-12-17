@@ -134,7 +134,7 @@ export function companionDisplayName() {
   if (config.creatorName && config.creatorName.trim()) return config.creatorName.trim()
   const so = (config.signOff || '').replace(/[.!❤️\s]+$/u, '').trim()
   if (so && !/^only yours$/i.test(so) && so.toLowerCase() !== (config.name || '').toLowerCase()) return so
-  return 'Saathi'
+  return 'Your Love'
 }
 
 export default config

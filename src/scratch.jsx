@@ -9,7 +9,7 @@ export const ART = [
   { emoji: '💌', title: 'A Little Love Note', g: ['#ffe9c9', '#ffb3d3', '#f77fb2'] },
   { emoji: '🌙', title: 'Under The Same Moon', g: ['#d9c7ff', '#9b8cf2', '#5b4a9e'] },
   { emoji: '🦋', title: 'Butterflies, Always', g: ['#c9f2e4', '#a8d8ff', '#c59bff'] },
-  { emoji: '☕', title: 'Chai & You', g: ['#ffe4c9', '#ffb98a', '#e0789a'] },
+  { emoji: '☕', title: 'Tea & You', g: ['#ffe4c9', '#ffb98a', '#e0789a'] },
   { emoji: '💖', title: 'Forever Yours', g: ['#ffd6e8', '#f77fb2', '#a855f7'] },
   { emoji: '🌹', title: 'A Rose For You', g: ['#ffd9d9', '#ff8fa3', '#c9184a'] },
   { emoji: '✨', title: 'You Are My Star', g: ['#fff3c9', '#ffd166', '#f77fb2'] },
@@ -73,10 +73,10 @@ export function ScratchCard({ p, i, onReveal, onOpen }) {
       ctx.textAlign = 'center'
       ctx.fillStyle = '#8a3a68'
       ctx.font = `700 ${Math.max(15, r.width * 0.085)}px Nunito, sans-serif`
-      ctx.fillText('Scratch karo ❤️', r.width / 2, r.height / 2 - 4)
+      ctx.fillText('Scratch here ❤️', r.width / 2, r.height / 2 - 4)
       ctx.font = `600 ${Math.max(11, r.width * 0.062)}px Nunito, sans-serif`
       ctx.fillStyle = 'rgba(138,58,104,.75)'
-      ctx.fillText('ungli ghumao 💖', r.width / 2, r.height / 2 + Math.max(18, r.width * 0.1))
+      ctx.fillText('move your finger 💖', r.width / 2, r.height / 2 + Math.max(18, r.width * 0.1))
       ctx.font = `${Math.max(20, r.width * 0.13)}px serif`
       ctx.fillText('💝', r.width / 2, r.height / 2 - Math.max(34, r.width * 0.19))
     }
@@ -171,11 +171,11 @@ export function ScratchCard({ p, i, onReveal, onOpen }) {
           </span>
         )}
         {revealed && onOpen && (
-          <button className="scratch-open" onClick={() => onOpen(p, i)} aria-label={'Badi photo dekho: ' + captionFor(p, i)} />
+          <button className="scratch-open" onClick={() => onOpen(p, i)} aria-label={'View larger photo: ' + captionFor(p, i)} />
         )}
       </div>
-      <div className="cap">{revealed ? captionFor(p, i) : 'Ek surprise chhupa hai…'}</div>
-      {!revealed && pct > 0 && <div className="scratch-pct">{pct}% scratch ho gaya</div>}
+      <div className="cap">{revealed ? captionFor(p, i) : 'A surprise is hidden here…'}</div>
+      {!revealed && pct > 0 && <div className="scratch-pct">{pct}% scratched</div>}
     </div>
   )
 }
@@ -185,8 +185,8 @@ export function RevealAllNote({ done, total }) {
     <motion.p className="sub" style={{ marginTop: '1.2rem' }} aria-live="polite"
       initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       {done >= total
-        ? 'Saari yaadein khul gayi! 💖 Ab aage badho.'
-        : `${done}/${total} yaadein khuli hain — baaki bhi scratch karo.`}
+        ? 'All the memories are revealed! 💖 Now tap Next.'
+        : `${done}/${total} memories revealed — scratch the rest too.`}
     </motion.p>
   )
 }
