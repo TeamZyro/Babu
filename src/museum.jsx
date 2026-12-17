@@ -481,6 +481,9 @@ function buildCharacter(gender, name = '') {
     shoe.scale.set(0.72, 0.5, 1.9)
     const sole = S(new THREE.BoxGeometry(0.085, 0.022, 0.23),
       mat(female ? 0xffffff : 0x3d2412, { roughness: 0.6 }), 0, -0.045, 0.045, foot)
+    // heel block at the BACK (-Z): toes (+Z) vs heel reads at a glance
+    S(new THREE.BoxGeometry(0.08, 0.05, 0.055),
+      mat(female ? 0xd8d8d8 : 0x4a2c14, { roughness: 0.55 }), 0, -0.032, -0.062, foot)
     return { hip, knee, foot }
   }
   const legL = mkLeg(-1), legR = mkLeg(1)
@@ -499,8 +502,12 @@ function buildCharacter(gender, name = '') {
     belt.scale.set(1.1, 1, 0.76)
   } else {
     // black vest: open-front shell over the navy shirt
+    // Cylinder theta=0 is +Z (the front): start after the front gap so
+    // the opening is centred on the chest and the BACK is solid black.
+    // (Old start put the gap at the back -> peeth seena jaisi dikhti thi,
+    // character aage chalte hue bhi ulta lagta tha.)
     const vest = S(new THREE.CylinderGeometry(0.148, 0.128, 0.56, 20, 1, true,
-      Math.PI * 0.66, Math.PI * 1.42), vestMat, 0, 1.36, 0, body, true)
+      0.58, Math.PI * 2 - 1.16), vestMat, 0, 1.36, 0, body, true)
     vest.scale.set(1.12, 1, 0.74)
     vest.material = vestMat.clone(); vest.material.side = THREE.DoubleSide
     const vestTop = S(new THREE.SphereGeometry(0.13, 16, 10), vestMat, 0, 1.62, -0.012, body, true)
@@ -629,7 +636,7 @@ function animateWalk(ch, speed, dt, t) {
     ch.foreR.rotation.x += (-0.32 - Math.max(0, s) * 0.3 * amp - ch.foreR.rotation.x) * k
     ch.body.position.y = Math.abs(Math.cos(ch.phase)) * 0.016 * amp
     ch.body.rotation.z = Math.sin(ch.phase) * 0.018 * amp // hip sway
-    ch.body.rotation.x = 0.03 * amp // slight lean into movement
+    ch.body.rotation.x = -0.04 * amp // slight lean into movement (+Z front)
     ch.head.rotation.z = Math.sin(ch.phase) * 0.02
     ch.footL.rotation.x = Math.sin(ch.phase + 0.8) * 0.34 * amp
     ch.footR.rotation.x = Math.sin(ch.phase + Math.PI + 0.8) * 0.34 * amp
@@ -663,7 +670,7 @@ const lerpAngle = (a, b, k) => {
 // nobody moonwalks backwards while still turning around.
 const angleDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a))
 const facingAlign = (heading, moveHeading) =>
-  Math.max(0.12, Math.cos(angleDiff(heading, moveHeading)))
+  Math.max(0, Math.cos(angleDiff(heading, moveHeading)))
 
 // Full-screen game: layout fills the viewport even where native
 // fullscreen is unavailable (iOS Safari); where supported we also ask
@@ -728,7 +735,7 @@ function CharacterSelect({ onPick, onBack }) {
 
 function MuseumGame({ gender, onDone, onBack, onChange }) {
   const mountRef = useRef(null)
-  const input = useRef({ fwd: 0, turn: 0 })
+  const input = useRef({ fwd: 0, strafe: 0 })
   const api = useRef({})
   const [bubble, setBubble] = useState('Chalo, museum ghumte hain! Diwalo wali photos dekho 💖')
   const [nearArch, setNearArch] = useState(false)
@@ -1470,13 +1477,13 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
         companion.group.position.set(
           player.group.position.x + Math.cos(player.heading) * 1.4, 0,
           player.group.position.z - Math.sin(player.heading) * 1.4)
-        companion.group.quaternion.setFromEuler(new THREE.Euler(0, companion.heading, 0)); companion.shadow.visible = true; if (companion.label) companion.label.visible = true
+        companion.group.rotation.set(0, companion.heading, 0); companion.shadow.visible = true; if (companion.label) companion.label.visible = true
         setBubble('Neeche utar gayi… phir utha lena kabhi 🤭')
       }
     }
     api.current.toggleHold = () => {
       if (S.stage !== 'walk' || S.hugT > 0) return
-      if (S.carrying) { S.carrying = false; setCarrying(false); companion.group.quaternion.setFromEuler(new THREE.Euler(0, companion.heading, 0)); companion.shadow.visible = true; if (companion.label) companion.label.visible = true }
+      if (S.carrying) { S.carrying = false; setCarrying(false); companion.group.rotation.set(0, companion.heading, 0); companion.shadow.visible = true; if (companion.label) companion.label.visible = true }
       S.holding = !S.holding
       setHolding(S.holding)
       if (S.holding) {
@@ -1493,7 +1500,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     }
     api.current.startPropose = () => {
       if (S.stage !== 'walk') return
-      if (S.carrying) { S.carrying = false; setCarrying(false); companion.group.quaternion.setFromEuler(new THREE.Euler(0, companion.heading, 0)); companion.shadow.visible = true; if (companion.label) companion.label.visible = true }
+      if (S.carrying) { S.carrying = false; setCarrying(false); companion.group.rotation.set(0, companion.heading, 0); companion.shadow.visible = true; if (companion.label) companion.label.visible = true }
       S.holding = false; setHolding(false); S.hugT = 0
       S.stage = 'propose'; S.t = 0
       S.fromP.copy(player.group.position)
@@ -1551,12 +1558,17 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       cx: companion.group.position.x, cz: companion.group.position.z,
       companionHeading: companion.heading,
       pvx: player.vel.x, pvz: player.vel.y, cvx: companion.vel.x, cvz: companion.vel.y,
+      pRotY: player.group.rotation.y, cRotY: companion.group.rotation.y,
+      pBodyRotY: player.body.rotation.y, cBodyRotY: companion.body.rotation.y,
+      cHeadRotY: companion.head.rotation.y, stage: S.stage,
+      cEyeDz: (() => { const v = new THREE.Vector3(); companion.eyes[0].getWorldPosition(v); return v.z - companion.group.position.z })(),
+      pEyeDz: (() => { const v = new THREE.Vector3(); player.eyes[0].getWorldPosition(v); return v.z - player.group.position.z })(),
     })
     window.__babuMuseum = api.current
     api.current.reset = () => {
       S.stage = 'walk'; S.t = 0
       ring.visible = false
-      S.carrying = false; setCarrying(false); companion.group.quaternion.setFromEuler(new THREE.Euler(0, companion.heading, 0)); companion.shadow.visible = true; if (companion.label) companion.label.visible = true
+      S.carrying = false; setCarrying(false); companion.group.rotation.set(0, companion.heading, 0); companion.shadow.visible = true; if (companion.label) companion.label.visible = true
       S.holding = false; setHolding(false); S.hugT = 0
       player.group.position.set(0, 0, -40)
       player.heading = Math.PI
@@ -1640,16 +1652,24 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       } else if (S.stage === 'walk') {
         const fwdIn = input.current.fwd +
           ((keys.w || keys.arrowup) ? 1 : 0) - ((keys.s || keys.arrowdown) ? 1 : 0)
-        const turnIn = input.current.turn +
-          ((keys.a || keys.arrowleft) ? 1 : 0) - ((keys.d || keys.arrowright) ? 1 : 0)
-        // left/right = camera ghumao; aage = jidhar camera dekh raha hai udhar chalo
-        S.camYawT += THREE.MathUtils.clamp(turnIn, -1, 1) * 1.9 * dt
+        const strafeIn = input.current.strafe +
+          ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0)
+        // Gamepad = screen directions, camera ke hisaab se:
+        // ▲ camera se door (peeth dikhe), ▼ camera ki taraf (munh dikhe),
+        // ◀ screen-left, ▶ screen-right — character usi taraf munh karke chale.
+        // Camera ghumana sirf screen-drag se hota hai.
         const mv = THREE.MathUtils.clamp(fwdIn, -1, 1)
+        const st = THREE.MathUtils.clamp(strafeIn, -1, 1)
         const prevZ = P.z
         // smooth acceleration / deceleration (no instant start-stop)
         const MAXV = 3.1
-        const tvx = Math.sin(S.camYaw + Math.PI) * mv * MAXV
-        const tvz = Math.cos(S.camYaw + Math.PI) * mv * MAXV
+        // camera forward (away from camera) and screen-right, on XZ plane
+        const fxv = -Math.sin(S.camYaw), fzv = -Math.cos(S.camYaw)
+        const rxv = Math.cos(S.camYaw), rzv = -Math.sin(S.camYaw)
+        let tvx = (fxv * mv + rxv * st) * MAXV
+        let tvz = (fzv * mv + rzv * st) * MAXV
+        const tvLen = Math.hypot(tvx, tvz)
+        if (tvLen > MAXV) { tvx *= MAXV / tvLen; tvz *= MAXV / tvLen }
         const accel = mv !== 0 ? 7.5 : 10
         const vk = 1 - Math.exp(-dt * accel)
         player.vel.x += (tvx - player.vel.x) * vk
@@ -1913,7 +1933,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
           companion.head.rotation.x = 0.42 // sir uthakar player ko dekho
           companion.head.rotation.z = Math.sin(t * 1.8) * 0.06
         } else if (S.hugT > 0) {
-          companion.group.quaternion.setFromEuler(new THREE.Euler(0, companion.heading, 0)); companion.shadow.visible = true; if (companion.label) companion.label.visible = true
+          companion.group.rotation.set(0, companion.heading, 0); companion.shadow.visible = true; if (companion.label) companion.label.visible = true
           // dono ki baahein ek dusre ke gird
           player.armL.rotation.x = -1.05; player.armR.rotation.x = -1.05
           player.armL.rotation.z = 0.42; player.armR.rotation.z = -0.42
@@ -1924,7 +1944,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
           player.head.rotation.z = 0.22; companion.head.rotation.z = -0.22
           companion.group.position.y = Math.sin(t * 2) * 0.02
         } else {
-          companion.group.quaternion.setFromEuler(new THREE.Euler(0, companion.heading, 0)); companion.shadow.visible = true; if (companion.label) companion.label.visible = true
+          companion.group.rotation.set(0, companion.heading, 0); companion.shadow.visible = true; if (companion.label) companion.label.visible = true
           if (S.holding && pSpeed > 0.12) { companion.phase = player.phase; cSpeed = pSpeed }
           animateWalk(companion, cSpeed, dt, t + 2)
           if (S.holding) {
@@ -1946,8 +1966,12 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
           }
         }
       }
-      player.group.rotation.y = player.heading
-      if (!S.carrying) { companion.group.rotation.y = companion.heading; companion.body.rotation.x = 0 }
+      // NOTE: rotation.set (poora euler), sirf rotation.y nahi — carry ke
+      // quaternion ke baad euler (pi,0,pi) ban sakta hai aur rotation.y=pi
+      // jodne se total identity ho jata tha: saathi camera ki taraf munh
+      // karke ulta chalta dikhta tha. Yahi asal "ulta chalta hai" bug tha.
+      player.group.rotation.set(0, player.heading, 0)
+      if (!S.carrying) { companion.group.rotation.set(0, companion.heading, 0); companion.body.rotation.x = 0 }
       else companion.body.rotation.x = -0.16
 
       // pakde hue haathon ke beech dil
@@ -1989,14 +2013,14 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
         const cyc = (t + ch.blinkOff) % 3.7
         const lid = cyc < 0.13 ? Math.sin((cyc / 0.13) * Math.PI) : 0
         ch.eyes.forEach((e) => { e.scale.y = 1 - lid * 0.88 })
-        const wantLook = S.stage !== 'walk' || S.holding || S.hugT > 0 || S.carrying || pSpeed < 0.2
+        const wantLook = S.stage !== 'walk' || S.hugT > 0 || S.carrying || (S.holding && pSpeed < 0.2) || pSpeed < 0.05
         let targetYaw = 0
         if (wantLook && !S.carrying) {
           const dx = other.group.position.x - ch.group.position.x
           const dz = other.group.position.z - ch.group.position.z
           let d = Math.atan2(dx, dz) - ch.heading
           d = Math.atan2(Math.sin(d), Math.cos(d))
-          targetYaw = THREE.MathUtils.clamp(d, -0.65, 0.65)
+          targetYaw = THREE.MathUtils.clamp(d, -0.4, 0.4)
         }
         ch.head.rotation.y += (targetYaw - ch.head.rotation.y) * (1 - Math.exp(-dt * 4))
       }
@@ -2215,9 +2239,9 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
               <span />
               <button className="pad-btn" aria-label="Aage chalo" {...hold('fwd', 1)}>▲</button>
               <span />
-              <button className="pad-btn" aria-label="Left ghumo" {...hold('turn', 1)}>◀</button>
+              <button className="pad-btn" aria-label="Left chalo" {...hold('strafe', -1)}>◀</button>
               <button className="pad-btn" aria-label="Peeche chalo" {...hold('fwd', -1)}>▼</button>
-              <button className="pad-btn" aria-label="Right ghumo" {...hold('turn', -1)}>▶</button>
+              <button className="pad-btn" aria-label="Right chalo" {...hold('strafe', 1)}>▶</button>
             </div>
             <div className="museum-actions">
               <button className="btn carry-btn"
