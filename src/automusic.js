@@ -37,6 +37,8 @@ let nextTime = 0
 let currentPreset = null
 let uploadAudio = null
 let uploadFade = null
+let userPaused = false // recipient ne toggle se band kiya hai
+let lastStart = null // { type:'preset', preset } | { type:'upload', dataUrl, fallbackPreset }
 
 const freq = (midi) => 440 * Math.pow(2, (midi - 69) / 12)
 
@@ -140,6 +142,8 @@ function publishState() {
     window.__babuMusic = {
       preset: currentPreset,
       playing: !!timer || !!(uploadAudio && !uploadAudio.paused),
+      paused: userPaused,
+      uploadPaused: uploadAudio ? uploadAudio.paused : null,
       ctxState: ctx ? ctx.state : 'none',
     }
   }
@@ -153,10 +157,20 @@ function stopUpload() {
   }
 }
 
+function fadeInUpload(audio) {
+  if (uploadFade) clearInterval(uploadFade)
+  uploadFade = setInterval(() => {
+    audio.volume = Math.min(0.7, audio.volume + 0.05)
+    if (audio.volume >= 0.7) { clearInterval(uploadFade); uploadFade = null }
+  }, 120)
+}
+
 // Creator-uploaded music file (data URL). Loops at gentle volume with a
 // fade-in. If it cannot play, falls back to the chosen synth preset.
 export function startUploadMusic(dataUrl, fallbackPreset = 'piano') {
   if (!dataUrl) return startMusic(fallbackPreset)
+  userPaused = false
+  lastStart = { type: 'upload', dataUrl, fallbackPreset }
   if (uploadAudio && currentPreset === 'upload' && !uploadAudio.paused) {
     publishState()
     return true
@@ -177,20 +191,16 @@ export function startUploadMusic(dataUrl, fallbackPreset = 'piano') {
     else { currentPreset = 'none'; publishState() }
   }
   audio.addEventListener('error', fallback)
-  audio.play().then(() => {
-    let v = 0
-    uploadFade = setInterval(() => {
-      v = Math.min(0.7, v + 0.05)
-      audio.volume = v
-      if (v >= 0.7) { clearInterval(uploadFade); uploadFade = null }
-    }, 120)
-    publishState()
-  }).catch(fallback)
+  audio.play().then(() => { fadeInUpload(audio); publishState() }).catch(fallback)
   publishState()
   return true
 }
 
 export function startMusic(preset) {
+  if (preset && preset !== 'none' && MUSIC_IDS.includes(preset)) {
+    userPaused = false
+    lastStart = { type: 'preset', preset }
+  }
   if (!preset || preset === 'none' || !MUSIC_IDS.includes(preset)) {
     stopMusic()
     currentPreset = preset === 'none' ? 'none' : currentPreset
@@ -240,4 +250,39 @@ export function stopMusic() {
 
 export function isMusicPlaying() {
   return !!timer || !!(uploadAudio && !uploadAudio.paused)
+}
+
+// Music on/off toggle (recipient ke liye). Pause par upload element zinda
+// rehta hai taaki resume wahi se chale; synth timer ruk jata hai aur
+// resume par preset phir se shuru hota hai.
+export function pauseMusic() {
+  userPaused = true
+  if (uploadFade) { clearInterval(uploadFade); uploadFade = null }
+  if (uploadAudio) { try { uploadAudio.pause() } catch { /* ignore */ } }
+  if (timer) { clearInterval(timer); timer = null }
+  if (noiseNode) { try { noiseNode.stop() } catch { /* already stopped */ } noiseNode = null }
+  if (ctx && master) {
+    master.gain.cancelScheduledValues(ctx.currentTime)
+    master.gain.setValueAtTime(master.gain.value, ctx.currentTime)
+    master.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.3)
+  }
+  publishState()
+  return false
+}
+
+export function resumeMusic() {
+  userPaused = false
+  if (uploadAudio && currentPreset === 'upload') {
+    uploadAudio.play().then(() => { fadeInUpload(uploadAudio); publishState() }).catch(() => publishState())
+    publishState()
+    return true
+  }
+  if (lastStart?.type === 'upload') return startUploadMusic(lastStart.dataUrl, lastStart.fallbackPreset)
+  if (lastStart?.type === 'preset') return startMusic(lastStart.preset)
+  publishState()
+  return false
+}
+
+export function toggleMusic() {
+  return isMusicPlaying() ? pauseMusic() : resumeMusic()
 }

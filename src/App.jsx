@@ -4,7 +4,7 @@ import { Heart as HeartIcon } from 'lucide-react'
 import cfg, { applyDesign } from './config'
 import { parseRoute, apiUrl, createLink } from './routing'
 import { Creator } from './creator'
-import { startMusic, startUploadMusic } from './automusic'
+import { startMusic, startUploadMusic, toggleMusic } from './automusic'
 import { Fliers, Starfield, TapHearts } from './decor'
 import { Gate, Hero, Gallery, Letters, Reasons, Gift, Countdown, Final, Floaters } from './components'
 // lazy: three.js only loads when the museum step opens
@@ -27,6 +27,7 @@ export default function App() {
   // recipient links must load their design before the journey renders
   const [designState, setDesignState] = useState(route.mode === 'recipient' ? 'loading' : 'ready')
   const [unlocked, setUnlocked] = useState(false)
+  const [musicOn, setMusicOn] = useState(true)
   const [step, setStep] = useState(0)
   const [dir, setDir] = useState(1)
 
@@ -124,6 +125,17 @@ export default function App() {
       {unlocked && (
         <>
           <Starfield /><Floaters n={20} /><Fliers n={4} />
+          {(cfg.musicFile || (cfg.musicPreset && cfg.musicPreset !== 'none')) && (
+            <button
+              className={'music-toggle' + (musicOn ? ' on' : ' off')}
+              data-testid="music-toggle"
+              aria-pressed={musicOn}
+              aria-label={musicOn ? 'Music band karo' : 'Music chalao'}
+              onClick={() => setMusicOn(toggleMusic())}
+            >
+              {musicOn ? '🎵' : '🔇'}<span>Music</span>
+            </button>
+          )}
           {STEPS[step].id !== 'museum' && (
           <div className="journey-bar glass" role="navigation" aria-label="Journey progress">
             <span className="journey-step">Step {step + 1} of {STEPS.length} · {STEPS[step].label}</span>
