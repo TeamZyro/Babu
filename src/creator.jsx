@@ -6,7 +6,7 @@ import { Floaters } from './components'
 import { Fliers, Starfield } from './decor'
 import { MUSIC_PRESETS, startMusic, startUploadMusic, stopMusic } from './automusic'
 
-const MAX_PHOTOS = 6
+const MAX_PHOTOS = 10
 const MAX_LETTERS = 10
 const MAX_MUSIC_BYTES = 6 * 1024 * 1024 // 6 MB
 

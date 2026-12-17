@@ -175,7 +175,8 @@ button:focus-visible, input:focus-visible { outline:3px solid #b57edc; outline-o
 /* ===== 3D museum ===== */
 /* Full-screen game: fills the whole viewport, no page scroll. */
 /* Full-viewport game, but every overlay stays inside the safe area. */
-.museum-full { position:fixed; inset:0; z-index:60; width:100%; height:100dvh;
+.museum-full { position:fixed; inset:0; z-index:60; width:100%;
+  height:100vh; height:100svh;
   margin:0; padding:0; overflow:hidden; background:#2a1430; box-sizing:border-box; }
 .museum-wrap { position:absolute; inset:0; overflow:hidden; background:#3a1f38; }
 .museum-canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
@@ -271,6 +272,55 @@ button:focus-visible, input:focus-visible { outline:3px solid #b57edc; outline-o
   .museum-bubble { font-size:.86rem; }
   .museum-skip { font-size:.76rem; padding:.45rem .65rem; }
   .room-dot { width:1.45rem; height:1.45rem; font-size:.75rem; }
+}
+/* Landscape / short-height phones: compact overlay, nothing off-screen. */
+@media (max-height:520px) {
+  .museum-exit { width:2.15rem; height:2.15rem; font-size:1rem;
+    top:max(.45rem, env(safe-area-inset-top)); left:max(.45rem, env(safe-area-inset-left)); }
+  .museum-skip { font-size:.74rem; padding:.38rem .65rem; max-width:30vw;
+    top:max(.45rem, env(safe-area-inset-top)); right:max(.45rem, env(safe-area-inset-right)); }
+  .museum-rooms { top:max(.5rem, env(safe-area-inset-top)); gap:.22rem; max-width:44vw; }
+  .room-dot { width:1.3rem; height:1.3rem; font-size:.68rem; }
+  .museum-room-toast { top:calc(max(.45rem, env(safe-area-inset-top)) + 2.05rem);
+    font-size:.8rem; padding:.24rem .8rem; max-width:70vw; }
+  .museum-bubble { top:calc(max(.45rem, env(safe-area-inset-top)) + 4.15rem);
+    width:min(54vw, 30rem); font-size:.8rem; line-height:1.3; padding:.4rem .75rem;
+    border-radius:14px; }
+  .museum-bubble.ask { top:auto; bottom:max(.45rem, env(safe-area-inset-bottom)); }
+  .museum-hint { top:auto; bottom:calc(max(.45rem, env(safe-area-inset-bottom)) + 5.9rem);
+    right:max(.45rem, env(safe-area-inset-right)); font-size:.72rem; padding:.3rem .65rem;
+    max-width:34vw; }
+  .game-pad { grid-template-columns:repeat(3,2.5rem); grid-template-rows:repeat(2,2.5rem);
+    gap:.25rem; right:max(.45rem, env(safe-area-inset-right));
+    bottom:max(.45rem, env(safe-area-inset-bottom)); }
+  .pad-btn { font-size:1rem; }
+  .museum-actions { display:grid; grid-template-columns:1fr 1fr; gap:.3rem;
+    width:min(46vw, 21rem); max-width:46vw; align-items:stretch;
+    left:max(.45rem, env(safe-area-inset-left));
+    bottom:max(.45rem, env(safe-area-inset-bottom)); }
+  .museum-actions .btn { font-size:.78rem; padding:.45rem .55rem; width:100%; }
+  .museum-char { grid-column:1 / -1; font-size:.72rem; padding:.34rem .6rem; }
+  .museum-overlay-text { top:12%; font-size:clamp(1.5rem,5vw,2.2rem); }
+  .museum-overlay-text.forever { top:12%; }
+  .marry-card { top:4%; padding:.6rem .9rem .7rem; max-width:26rem; }
+  .marry-card > div:first-child { font-size:1.4rem !important; }
+  .marry-q { font-size:clamp(1.4rem,4.5vw,2rem); }
+  .marry-sub { font-size:.82rem; }
+  .marry-yes, .marry-no { top:70%; }
+  .marry-yes { font-size:1rem; padding:.65rem 1.4rem; }
+  .marry-no { font-size:.92rem; padding:.6rem 1.1rem; }
+  .museum-final { bottom:max(.5rem, env(safe-area-inset-bottom)); max-height:92svh;
+    padding:.7rem .9rem .9rem; }
+  .char-select-full { padding:.7rem; justify-content:flex-start; }
+  .char-emoji { font-size:2.2rem; }
+  /* Gate must fit short landscape screens too. */
+  .gate { padding:.6rem; overflow-y:auto; }
+  .gate-card { padding:.9rem 1.1rem; max-height:96svh; overflow-y:auto; box-sizing:border-box; }
+  .gate .big-heart svg { width:64px; }
+  .gate-card h1 { font-size:1.35rem !important; margin:.3rem 0; }
+  .gate-card p { margin:.3rem 0; font-size:.92rem; }
+  .gate input { margin:.55rem 0 .4rem; padding:.55rem; font-size:1.15rem; }
+  .gate .err { min-height:1.1rem; font-size:.88rem; }
 }
 
 /* ===== creator / short-link ===== */

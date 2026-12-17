@@ -85,7 +85,7 @@ export function applyDesign(design) {
   if (typeof design.hint === 'string') config.hint = design.hint
   if (typeof design.signOff === 'string') config.signOff = design.signOff
   if (Array.isArray(design.photos) && design.photos.length) {
-    config.photos = design.photos.slice(0, 6).map((p) => ({
+    config.photos = design.photos.slice(0, 10).map((p) => ({
       src: typeof p?.src === 'string' ? p.src : '',
       caption: typeof p?.caption === 'string' ? p.caption : '',
       date: typeof p?.date === 'string' ? p.date : '',

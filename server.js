@@ -128,8 +128,8 @@ function cleanDesign(raw) {
   if (!password) throw new ApiError(400, 'Special key zaroori hai.')
 
   const photosIn = raw.photos === undefined ? [] : raw.photos
-  if (!Array.isArray(photosIn) || photosIn.length > 6) {
-    throw new ApiError(400, 'Photos zyada se zyada 6 ho sakti hain.')
+  if (!Array.isArray(photosIn) || photosIn.length > 10) {
+    throw new ApiError(400, 'Photos zyada se zyada 10 ho sakti hain.')
   }
   const photos = photosIn.map((p, i) => {
     if (!p || typeof p !== 'object') throw new ApiError(400, `Photo ${i + 1} galat hai.`)
