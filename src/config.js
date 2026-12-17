@@ -5,7 +5,7 @@
 // to anyone who inspects the site's JavaScript. See README.md.
 
 const config = {
-  type: 'love', // 'love' (Love Museum) | 'birthday' (Birthday Surprise)
+  type: 'love', // 'love' | 'birthday' | 'friendship' | 'anniversary'
   name: 'Babu',
   creatorName: '', // sender ka naam — museum chat me yahi dikhta hai
   password: '1310',
@@ -17,6 +17,13 @@ const config = {
   theme: 'pink-gold',
   welcomeMessage: '',
   giftMessage: '',
+  // Friendship / Anniversary fields
+  sinceDate: '',
+  promiseMessage: '',
+  years: '',
+  togetherSince: '',
+  vowMessage: '',
+  milestones: [],
 
   // Put images in /public/photos and use paths like '/photos/1.jpg'.
   // Leave src empty to show a "your photo goes here" placeholder.
@@ -86,14 +93,28 @@ const config = {
 // automatically shows the creator's name, photos, letters, etc.
 export function applyDesign(design) {
   if (!design || typeof design !== 'object') return config
-  config.type = design.type === 'birthday' ? 'birthday' : 'love'
+  config.type = ['birthday', 'friendship', 'anniversary'].includes(design.type) ? design.type : 'love'
   if (typeof design.name === 'string' && design.name.trim()) config.name = design.name.trim()
   if (design.age === '' || design.age == null) config.age = ''
   else if (Number.isFinite(Number(design.age))) config.age = Number(design.age)
   if (typeof design.birthdayDate === 'string') config.birthdayDate = design.birthdayDate.slice(0, 40)
   if (typeof design.theme === 'string' &&
-      ['pink-gold', 'purple-party', 'blue-sky', 'rainbow'].includes(design.theme)) {
+      ['pink-gold', 'purple-party', 'blue-sky', 'rainbow',
+       'sunny-yellow', 'mint-fresh', 'sky-blue', 'coral-fun',
+       'rose-gold', 'royal-purple', 'classic-red', 'pearl-white'].includes(design.theme)) {
     config.theme = design.theme
+  }
+  if (typeof design.sinceDate === 'string') config.sinceDate = design.sinceDate.slice(0, 40)
+  if (typeof design.promiseMessage === 'string') config.promiseMessage = design.promiseMessage.slice(0, 500)
+  if (design.years === '' || design.years == null) config.years = ''
+  else if (Number.isFinite(Number(design.years))) config.years = Number(design.years)
+  if (typeof design.togetherSince === 'string') config.togetherSince = design.togetherSince.slice(0, 40)
+  if (typeof design.vowMessage === 'string') config.vowMessage = design.vowMessage.slice(0, 500)
+  if (Array.isArray(design.milestones)) {
+    config.milestones = design.milestones.slice(0, 8).map((m) => ({
+      title: typeof m?.title === 'string' ? m.title : '',
+      body: typeof m?.body === 'string' ? m.body : '',
+    })).filter((m) => m.title || m.body)
   }
   if (typeof design.welcomeMessage === 'string') config.welcomeMessage = design.welcomeMessage.slice(0, 500)
   if (typeof design.giftMessage === 'string') config.giftMessage = design.giftMessage.slice(0, 500)

@@ -5,6 +5,8 @@ import cfg, { applyDesign } from './config'
 import { parseRoute, apiUrl, appPath } from './routing'
 import { Creator } from './creator'
 import { BirthdayCreator, BIRTHDAY_STEPS, BirthdayScreen } from './birthday'
+import { FriendshipCreator, FRIENDSHIP_STEPS, FriendshipScreen } from './friendship'
+import { AnniversaryCreator, ANNIVERSARY_STEPS, AnniversaryScreen, ordinal } from './anniversary'
 import { useAccount, LoginPage, DashboardPage } from './account'
 import { AdminPage } from './admin'
 import { startMusic, startUploadMusic, toggleMusic } from './automusic'
@@ -14,6 +16,11 @@ import { Gate, Hero, Gallery, Letters, Reasons, Gift, Countdown, Final, Floaters
 const Museum = lazy(() => import('./museum').then((m) => ({ default: m.Museum })))
 
 // Step-by-step journey: one surprise per screen, Next/Back + progress.
+const CREATOR_MODES = ['creator', 'birthday-creator', 'friendship-creator', 'anniversary-creator']
+const CREATOR_PATHS = {
+  love: '/create', birthday: '/create-birthday',
+  friendship: '/create-friendship', anniversary: '/create-anniversary',
+}
 const STEPS = [
   { id: 'home', label: 'Welcome' },
   { id: 'memories', label: 'Memories' },
@@ -52,7 +59,7 @@ export default function App() {
       navigate(account.user ? '/dashboard' : '/login', { replace: true })
     } else if ((route.mode === 'dashboard' || route.mode === 'admin') && !account.user) {
       navigate('/login', { replace: true })
-    } else if ((route.mode === 'creator' || route.mode === 'birthday-creator') && !account.user && !route.guest) {
+    } else if (CREATOR_MODES.includes(route.mode) && !account.user && !route.guest) {
       navigate('/login', { replace: true })
     }
   }, [route.mode, route.guest, account.ready, account.user, navigate])
@@ -77,14 +84,21 @@ export default function App() {
         setDesignType(cfg.type)
         document.title = cfg.type === 'birthday'
           ? `Happy Birthday, ${cfg.name}! 🎂`
-          : `${cfg.name}'s Little Love Universe`
+          : cfg.type === 'friendship'
+            ? `For My Favourite Human, ${cfg.name}! 🤝`
+            : cfg.type === 'anniversary'
+              ? `Happy${cfg.years ? ' ' + ordinal(cfg.years) : ''} Anniversary, ${cfg.name}! 💍`
+              : `${cfg.name}'s Little Love Universe`
         setDesignState('ready')
       })
       .catch(() => { if (alive) setDesignState('error') })
     return () => { alive = false }
   }, [route])
 
-  const steps = designType === 'birthday' ? BIRTHDAY_STEPS : STEPS
+  const steps = designType === 'birthday' ? BIRTHDAY_STEPS
+    : designType === 'friendship' ? FRIENDSHIP_STEPS
+    : designType === 'anniversary' ? ANNIVERSARY_STEPS
+    : STEPS
   const go = (n) => {
     const next = Math.max(0, Math.min(steps.length - 1, n))
     setDir(next >= step ? 1 : -1)
@@ -112,7 +126,7 @@ export default function App() {
   if (route.mode !== 'recipient') {
     if (!account.ready || route.mode === 'home'
       || ((route.mode === 'dashboard' || route.mode === 'admin') && !account.user)
-      || ((route.mode === 'creator' || route.mode === 'birthday-creator') && !account.user && !route.guest)) {
+      || (CREATOR_MODES.includes(route.mode) && !account.user && !route.guest)) {
       return (
         <div className="gate">
           <Floaters n={18} />
@@ -136,11 +150,11 @@ export default function App() {
           <DashboardPage account={account} basePath={route.basePath} navigate={navigate}
             onCreate={(type) => {
               setEditingDraft(null)
-              navigate(type === 'birthday' ? '/create-birthday' : '/create')
+              navigate(CREATOR_PATHS[type] || '/create')
             }}
             onOpenDraft={(draft) => {
               setEditingDraft({ id: draft.id, design: draft.content?.design })
-              navigate(draft.content?.design?.type === 'birthday' ? '/create-birthday' : '/create')
+              navigate(CREATOR_PATHS[draft.content?.design?.type] || '/create')
             }} />
           <TapHearts />
         </>
@@ -150,6 +164,24 @@ export default function App() {
       return (
         <>
           <BirthdayCreator key={editingDraft?.id || 'new-birthday'} basePath={route.basePath}
+            account={account} navigate={navigate} initialDraft={editingDraft} />
+          <TapHearts />
+        </>
+      )
+    }
+    if (route.mode === 'friendship-creator') {
+      return (
+        <>
+          <FriendshipCreator key={editingDraft?.id || 'new-friendship'} basePath={route.basePath}
+            account={account} navigate={navigate} initialDraft={editingDraft} />
+          <TapHearts />
+        </>
+      )
+    }
+    if (route.mode === 'anniversary-creator') {
+      return (
+        <>
+          <AnniversaryCreator key={editingDraft?.id || 'new-anniversary'} basePath={route.basePath}
             account={account} navigate={navigate} initialDraft={editingDraft} />
           <TapHearts />
         </>
@@ -194,6 +226,16 @@ export default function App() {
   const screens = designType === 'birthday'
     ? BIRTHDAY_STEPS.map((s) => (
       <BirthdayScreen key={s.id} stepId={s.id}
+        onNext={() => go(1)} onRestart={() => go(0)} />
+    ))
+    : designType === 'friendship'
+    ? FRIENDSHIP_STEPS.map((s) => (
+      <FriendshipScreen key={s.id} stepId={s.id}
+        onNext={() => go(1)} onRestart={() => go(0)} />
+    ))
+    : designType === 'anniversary'
+    ? ANNIVERSARY_STEPS.map((s) => (
+      <AnniversaryScreen key={s.id} stepId={s.id}
         onNext={() => go(1)} onRestart={() => go(0)} />
     ))
     : [
@@ -265,7 +307,12 @@ export default function App() {
             </button>
             {step < steps.length - 1 ? (
               <button className="btn" onClick={() => go(step + 1)}>
-                {step === steps.length - 2 ? (designType === 'birthday' ? 'Celebrate 🎉' : 'Last page ❤️') : 'Next →'}
+                {step === steps.length - 2
+                  ? (designType === 'birthday' ? 'Celebrate 🎉'
+                    : designType === 'friendship' ? 'Forever friends ⭐'
+                    : designType === 'anniversary' ? 'Forever 💖'
+                    : 'Last page ❤️')
+                  : 'Next →'}
               </button>
             ) : (
               <button className="btn" onClick={() => go(0)}>Start again ↺</button>

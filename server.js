@@ -169,7 +169,7 @@ function cleanDesign(raw) {
     throw new ApiError(400, 'Meeting date is not valid.')
   }
 
-  const type = raw.type === 'birthday' ? 'birthday' : 'love'
+  const type = ['birthday', 'friendship', 'anniversary'].includes(raw.type) ? raw.type : 'love'
   let age = ''
   if (raw.age !== undefined && raw.age !== null && raw.age !== '') {
     age = Number(raw.age)
@@ -181,6 +181,28 @@ function cleanDesign(raw) {
   if (birthdayDate && Number.isNaN(Date.parse(birthdayDate))) {
     throw new ApiError(400, 'Birthday date is not valid.')
   }
+  let years = ''
+  if (raw.years !== undefined && raw.years !== null && raw.years !== '') {
+    years = Number(raw.years)
+    if (!Number.isInteger(years) || years < 1 || years > 80) {
+      throw new ApiError(400, 'Anniversary years is not valid.')
+    }
+  }
+  const dateField = (v, field) => {
+    const d = str(v, 40, field)
+    if (d && Number.isNaN(Date.parse(d))) throw new ApiError(400, `${field} is not valid.`)
+    return d
+  }
+  const sinceDate = dateField(raw.sinceDate, 'Friends since date')
+  const togetherSince = dateField(raw.togetherSince, 'Together since date')
+  const milestonesIn = raw.milestones === undefined ? [] : raw.milestones
+  if (!Array.isArray(milestonesIn) || milestonesIn.length > 8) {
+    throw new ApiError(400, 'You can add up to 8 milestones.')
+  }
+  const milestones = milestonesIn.map((m) => ({
+    title: str(m?.title, 120, 'Milestone title'),
+    body: str(m?.body, 3000, 'Milestone'),
+  })).filter((m) => m.title.trim() || m.body.trim())
 
   const design = {
     type,
@@ -195,9 +217,19 @@ function cleanDesign(raw) {
     meetingDate,
     age,
     birthdayDate,
-    theme: ['pink-gold', 'purple-party', 'blue-sky', 'rainbow'].includes(raw.theme) ? raw.theme : 'pink-gold',
+    theme: ['pink-gold', 'purple-party', 'blue-sky', 'rainbow',
+      'sunny-yellow', 'mint-fresh', 'sky-blue', 'coral-fun',
+      'rose-gold', 'royal-purple', 'classic-red', 'pearl-white'].includes(raw.theme)
+      ? raw.theme
+      : type === 'friendship' ? 'sunny-yellow' : type === 'anniversary' ? 'rose-gold' : 'pink-gold',
     welcomeMessage: str(raw.welcomeMessage, 500, 'Welcome message'),
     giftMessage: str(raw.giftMessage, 500, 'Gift message'),
+    sinceDate,
+    promiseMessage: str(raw.promiseMessage, 500, 'Promise message'),
+    years,
+    togetherSince,
+    vowMessage: str(raw.vowMessage, 500, 'Vow message'),
+    milestones,
     music: ['piano', 'musicbox', 'violin', 'lofi', 'none'].includes(raw.music) ? raw.music : 'piano',
     musicFile: validateMusicFile(raw.musicFile),
     musicName: str(raw.musicName, 120, 'Music name'),

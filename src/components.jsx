@@ -41,10 +41,18 @@ export function Gate({ onUnlock, createHref }) {
             <div className="big-heart" style={{ display: 'inline-block' }}><Heart /></div>
             <h1 style={{ fontSize: '1.9rem' }}>{cfg.type === 'birthday'
               ? `A birthday surprise is waiting for you, ${cfg.name}! 🎂`
-              : `A little surprise is waiting for you, ${cfg.name}...`}</h1>
+              : cfg.type === 'friendship'
+                ? `A surprise for my favourite human, ${cfg.name}! 🤝`
+                : cfg.type === 'anniversary'
+                  ? `Happy Anniversary, ${cfg.name}! 💍`
+                  : `A little surprise is waiting for you, ${cfg.name}...`}</h1>
             <p>{cfg.type === 'birthday'
               ? 'Enter your special key to start the party.'
-              : 'Enter your special key to unlock our little world.'}</p>
+              : cfg.type === 'friendship'
+                ? 'Enter your special key to start the fun.'
+                : cfg.type === 'anniversary'
+                  ? 'Enter your special key to walk through our story.'
+                  : 'Enter your special key to unlock our little world.'}</p>
             {cfg.hint && <p style={{ fontWeight: 700 }}>💡 Hint: {cfg.hint}</p>}
             <input type="password" inputMode="numeric" autoComplete="off" value={pw}
               onChange={(e) => { setPw(e.target.value); setErr(false) }} aria-label="Secret key" placeholder="••••" />
@@ -61,7 +69,11 @@ export function Gate({ onUnlock, createHref }) {
             <div className="big-heart" style={{ display: 'inline-block' }}><Heart /></div>
             <h1 style={{ fontSize: '1.9rem' }}>{cfg.type === 'birthday'
               ? `Happy Birthday, ${cfg.name}! 🎉`
-              : `Welcome to your little universe, ${cfg.name}! ❤️`}</h1>
+              : cfg.type === 'friendship'
+                ? `Hey bestie, ${cfg.name}! ⭐`
+                : cfg.type === 'anniversary'
+                  ? `Happy Anniversary, ${cfg.name}! 💖`
+                  : `Welcome to your little universe, ${cfg.name}! ❤️`}</h1>
           </motion.div>
         )}
       </div>

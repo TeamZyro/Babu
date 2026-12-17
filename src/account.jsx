@@ -15,6 +15,8 @@ import { apiUrl, shareLink, appPath } from './routing'
 import { Fliers, Starfield } from './decor'
 import { Floaters } from './components'
 import { BirthdayCardArt } from './birthday'
+import { FriendshipCardArt } from './friendship'
+import { AnniversaryCardArt } from './anniversary'
 
 const SETUP_MSG = 'Login is still being set up — you can still create a link without logging in 💖'
 
@@ -370,12 +372,12 @@ const LINK_TYPES = [
     desc: 'A birthday party in a link — blow out the cake candles, scratch photos, open wishes and a gift, and pop balloons full of lovely words.',
   },
   {
-    id: 'friendship', emoji: '🤝', title: 'Friendship Link', active: false, from: '#b8e6c9', to: '#a8d8f9',
-    desc: 'A fun surprise for your best friend, full of memories.',
+    id: 'friendship', emoji: '🤝', title: 'Friendship Link', active: true,
+    desc: 'A fun surprise for your best friend — memory lane, inside jokes, a friendship meter game, an official certificate and a high-five.',
   },
   {
-    id: 'anniversary', emoji: '💍', title: 'Anniversary Link', active: false, from: '#e6ccff', to: '#ffc7dd',
-    desc: 'Celebrate your years together with a story timeline.',
+    id: 'anniversary', emoji: '💍', title: 'Anniversary Link', active: true,
+    desc: 'Celebrate your years together — a days-together counter, love notes, your story timeline and a vow hidden inside a heart.',
   },
 ]
 
@@ -414,7 +416,11 @@ export function DashboardPage({ account, basePath, navigate, onCreate, onOpenDra
                 ? <MuseumCardArt />
                 : t.id === 'birthday'
                   ? <BirthdayCardArt />
-                  : <SoonCardArt emoji={t.emoji} from={t.from} to={t.to} />}
+                  : t.id === 'friendship'
+                    ? <FriendshipCardArt />
+                    : t.id === 'anniversary'
+                      ? <AnniversaryCardArt />
+                      : <SoonCardArt emoji={t.emoji} from={t.from} to={t.to} />}
               <b>{t.emoji} {t.title}</b>
               <small>{t.desc}</small>
               {t.active
@@ -436,10 +442,17 @@ export function DashboardPage({ account, basePath, navigate, onCreate, onOpenDra
 const draftTitle = (design) => {
   const name = design?.name?.trim()
   if (design?.type === 'birthday') return name ? `🎂 Birthday for ${name}` : '🎂 Birthday draft'
+  if (design?.type === 'friendship') return name ? `🤝 Friendship for ${name}` : '🤝 Friendship draft'
+  if (design?.type === 'anniversary') return name ? `💍 Anniversary for ${name}` : '💍 Anniversary draft'
   return name ? `Surprise for ${name}` : 'Untitled draft'
 }
+export const TYPE_BADGES = {
+  love: '💌 Love Museum', birthday: '🎂 Birthday',
+  friendship: '🤝 Friendship', anniversary: '💍 Anniversary',
+}
 export const draftType = (draft) =>
-  draft?.content?.design?.type === 'birthday' ? 'birthday' : 'love'
+  ['birthday', 'friendship', 'anniversary'].includes(draft?.content?.design?.type)
+    ? draft.content.design.type : 'love'
 
 const designBytes = (design) => new Blob([JSON.stringify(design || {})]).size
 
@@ -468,7 +481,7 @@ export async function saveDraft(account, { id, design, published }) {
     data = res.data
   }
   logActivity(client, account.user, published?.publishedId ? 'publish_link' : 'save_draft', {
-    type: design?.type === 'birthday' ? 'birthday' : 'love',
+    type: ['birthday', 'friendship', 'anniversary'].includes(design?.type) ? design.type : 'love',
     draftId: data.id,
     title: data.title,
     recipient: design?.name || '',
@@ -545,7 +558,7 @@ export function DraftList({ account, basePath, onOpen }) {
         {error && <p className="creator-error" role="alert">{error}</p>}
         {drafts === null && !error && <p className="account-copy">Loading drafts…</p>}
         {drafts !== null && drafts.length === 0 && (
-          <p className="account-copy">No drafts yet. Create a Love Museum or Birthday Surprise link and tap “Save draft” inside it 💖</p>
+          <p className="account-copy">No drafts yet. Create a link from the cards above and tap “Save draft” inside it 💖</p>
         )}
         <div className="draft-list">
           {(drafts || []).map((draft) => {
@@ -558,7 +571,7 @@ export function DraftList({ account, basePath, onOpen }) {
                 <div className="draft-head">
                   <b>{draft.title}</b>
                   <span className="draft-badge draft-type-badge">
-                    {draftType(draft) === 'birthday' ? '🎂 Birthday' : '💌 Love Museum'}
+                    {TYPE_BADGES[draftType(draft)]}
                   </span>
                   {draft.is_published && link
                     ? <span className="draft-badge">Live 💖</span>
@@ -580,9 +593,14 @@ export function DraftList({ account, basePath, onOpen }) {
                       </button>
                       <a className="btn btn-ghost account-btn" style={{ textDecoration: 'none' }}
                         target="_blank" rel="noreferrer"
-                        href={`https://wa.me/?text=${encodeURIComponent(draftType(draft) === 'birthday'
-                          ? `Happy Birthday! 🎂 I made a little surprise for you 🎉\n${link}\nYou will find the hint at the gate… 😉`
-                          : `I have a little surprise for you 💖\n${link}\nYou will find the hint at the gate… 😉`)}`}>
+                        href={`https://wa.me/?text=${encodeURIComponent(
+                          draftType(draft) === 'birthday'
+                            ? `Happy Birthday! 🎂 I made a little surprise for you 🎉\n${link}\nYou will find the hint at the gate… 😉`
+                            : draftType(draft) === 'friendship'
+                              ? `Hey! 🤝 I made a little surprise for my favourite human ⭐\n${link}\nYou will find the hint at the gate… 😉`
+                              : draftType(draft) === 'anniversary'
+                                ? `Happy Anniversary! 💖 I made a little surprise for you 🌹\n${link}\nYou will find the hint at the gate… 😉`
+                                : `I have a little surprise for you 💖\n${link}\nYou will find the hint at the gate… 😉`)}`}>
                         WhatsApp
                       </a>
                     </>
