@@ -5,7 +5,7 @@ import { apiUrl, shareLink } from './routing'
 import { Floaters } from './components'
 import { Fliers, Starfield } from './decor'
 import { MUSIC_PRESETS, startMusic, startUploadMusic, stopMusic } from './automusic'
-import { AccountBar, saveDraft } from './account'
+import { AccountBar, saveDraft, logActivity } from './account'
 
 const MAX_PHOTOS = 10
 const MAX_LETTERS = 10
@@ -246,6 +246,13 @@ export function Creator({ basePath, account, navigate, initialDraft }) {
       }
       const link = shareLink(basePath, data.id)
       setResult({ link, storage: data.storage })
+      // Signed-in only (guests have no email to log); never logs the key
+      if (account.user) {
+        logActivity(account.client.current, account.user, 'generate_link', {
+          publishedId: data.id, publishedLink: link,
+          recipient: design.name || '', draftId: editingDraftId || '',
+        })
+      }
       if (account.user && editingDraftId) {
         saveDraft(account, { id: editingDraftId, design, published: { publishedId: data.id, publishedLink: link } })
           .catch(() => { /* draft update na ho to bhi link ban gaya hai */ })

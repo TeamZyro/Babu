@@ -5,6 +5,7 @@ import cfg, { applyDesign } from './config'
 import { parseRoute, apiUrl, appPath } from './routing'
 import { Creator } from './creator'
 import { useAccount, LoginPage, DashboardPage } from './account'
+import { AdminPage } from './admin'
 import { startMusic, startUploadMusic, toggleMusic } from './automusic'
 import { Fliers, Starfield, TapHearts } from './decor'
 import { Gate, Hero, Gallery, Letters, Reasons, Gift, Countdown, Final, Floaters } from './components'
@@ -48,7 +49,7 @@ export default function App() {
     if (route.mode === 'recipient' || !account.ready) return
     if (route.mode === 'home') {
       navigate(account.user ? '/dashboard' : '/login', { replace: true })
-    } else if (route.mode === 'dashboard' && !account.user) {
+    } else if ((route.mode === 'dashboard' || route.mode === 'admin') && !account.user) {
       navigate('/login', { replace: true })
     } else if (route.mode === 'creator' && !account.user && !route.guest) {
       navigate('/login', { replace: true })
@@ -104,7 +105,7 @@ export default function App() {
 
   if (route.mode !== 'recipient') {
     if (!account.ready || route.mode === 'home'
-      || (route.mode === 'dashboard' && !account.user)
+      || ((route.mode === 'dashboard' || route.mode === 'admin') && !account.user)
       || (route.mode === 'creator' && !account.user && !route.guest)) {
       return (
         <div className="gate">
@@ -116,6 +117,9 @@ export default function App() {
           <TapHearts />
         </div>
       )
+    }
+    if (route.mode === 'admin') {
+      return <><AdminPage account={account} navigate={navigate} /><TapHearts /></>
     }
     if (route.mode === 'login') {
       return <><LoginPage account={account} basePath={route.basePath} navigate={navigate} /><TapHearts /></>

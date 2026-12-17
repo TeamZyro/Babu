@@ -17,6 +17,50 @@ import { Floaters } from './components'
 
 const SETUP_MSG = 'Login is still being set up — you can still create a link without logging in 💖'
 
+// Bootstrap admin: always an admin (also hardcoded in supabase/admin.sql
+// is_admin()). Other admins are granted from the /admin page.
+export const BOOTSTRAP_ADMIN_EMAIL = 'saqibbhai1201@gmail.com'
+export const isBootstrapAdmin = (user) =>
+  !!user?.email && user.email.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL
+
+// Best-effort activity logging for the admin panel. Never throws and
+// never blocks the UX; silently does nothing when signed out or when
+// supabase/admin.sql has not been run yet. Detail must never contain
+// secrets (no special keys / passwords).
+export function logActivity(client, user, action, detail = {}) {
+  try {
+    if (!client || !user?.email) return
+    client.from('activity_log')
+      .insert({ user_id: user.id, email: user.email.toLowerCase(), action, detail })
+      .then(() => {}, () => {})
+  } catch { /* logging must never break the site */ }
+}
+
+// Admin check: bootstrap email, else look up public.admins.
+// Returns true/false, or null when the admin tables are not set up yet.
+export async function checkIsAdmin(client, user) {
+  if (!user?.email) return false
+  if (isBootstrapAdmin(user)) return true
+  if (!client) return false
+  const { data, error } = await client.from('admins')
+    .select('email').ilike('email', user.email).limit(1)
+  if (error) return null
+  return Array.isArray(data) && data.length > 0
+}
+
+export function useIsAdmin(account) {
+  const [isAdmin, setIsAdmin] = useState(false)
+  useEffect(() => {
+    let alive = true
+    if (!account.user) { setIsAdmin(false); return }
+    checkIsAdmin(account.client.current, account.user)
+      .then((v) => { if (alive) setIsAdmin(v === true) })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [account.user, account.client])
+  return isAdmin
+}
+
 function redirectUrl(basePath) {
   // After OAuth / email confirmation, land on the Dashboard
   // (hosting prefix ke saath bhi sahi). Supabase redirect allowlist
@@ -51,8 +95,23 @@ export function useAccount(basePath, enabled = true) {
         const { data } = await client.auth.getSession()
         if (!alive) return
         setUser(data.session?.user || null)
-        const sub = client.auth.onAuthStateChange((_e, session) => {
-          if (alive) setUser(session?.user || null)
+        const sub = client.auth.onAuthStateChange((event, session) => {
+          if (!alive) return
+          setUser(session?.user || null)
+          // Log each fresh login once (not session restores / refreshes)
+          if (event === 'SIGNED_IN' && session?.user?.email) {
+            const u = session.user
+            const stamp = `${u.id}:${u.last_sign_in_at || ''}`
+            try {
+              if (sessionStorage.getItem('babu-login-logged') !== stamp) {
+                sessionStorage.setItem('babu-login-logged', stamp)
+                logActivity(client, u, 'login', {
+                  provider: u.app_metadata?.provider || 'email',
+                  name: u.user_metadata?.full_name || u.user_metadata?.name || '',
+                })
+              }
+            } catch { logActivity(client, u, 'login', { provider: u.app_metadata?.provider || 'email' }) }
+          }
         })
         unsub = () => sub.data.subscription.unsubscribe()
       } catch {
@@ -104,7 +163,7 @@ export function AccountBar({ account, navigate }) {
   )
 }
 
-function PageShell({ children }) {
+export function PageShell({ children }) {
   return (
     <div className="creator flow-page">
       <Starfield />
@@ -322,6 +381,7 @@ const LINK_TYPES = [
 // Dashboard comes first after login: choose a link type, see your drafts.
 export function DashboardPage({ account, basePath, navigate, onCreate, onOpenDraft }) {
   const { user, signOut } = account
+  const isAdmin = useIsAdmin(account)
   const out = async () => { await signOut(); navigate('/login', { replace: true }) }
   return (
     <PageShell>
@@ -333,7 +393,13 @@ export function DashboardPage({ account, basePath, navigate, onCreate, onOpenDra
               👋 {displayName(user)}{user?.email ? ` · ${user.email}` : ''}
             </p>
           </div>
-          <button type="button" className="btn btn-ghost account-btn" onClick={out}>Sign out</button>
+          <span className="account-actions">
+            {isAdmin && (
+              <button type="button" className="btn btn-ghost account-btn"
+                onClick={() => navigate('/admin')}>🛡️ Admin</button>
+            )}
+            <button type="button" className="btn btn-ghost account-btn" onClick={out}>Sign out</button>
+          </span>
         </div>
 
         <h2 className="flow-section">Create a link</h2>
@@ -379,17 +445,28 @@ export async function saveDraft(account, { id, design, published }) {
   const content = { design, ...(published || {}) }
   const row = { title: draftTitle(design), content, updated_at: new Date().toISOString() }
   if (published?.publishedId) row.is_published = true
+  let data
   if (id) {
-    const { data, error } = await client.from('romantic_sites')
+    const res = await client.from('romantic_sites')
       .update(row).eq('id', id).select('id,title,content,is_published,updated_at').single()
-    if (error) throw new Error('Could not save the draft: ' + error.message)
-    return { draft: data, big: bytes > 2.5 * 1024 * 1024 }
+    if (res.error) throw new Error('Could not save the draft: ' + res.error.message)
+    data = res.data
+  } else {
+    const slug = 'draft-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
+    const res = await client.from('romantic_sites')
+      .insert({ ...row, owner_id: account.user.id, slug })
+      .select('id,title,content,is_published,updated_at').single()
+    if (res.error) throw new Error('Could not save the draft: ' + res.error.message)
+    data = res.data
   }
-  const slug = 'draft-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
-  const { data, error } = await client.from('romantic_sites')
-    .insert({ ...row, owner_id: account.user.id, slug })
-    .select('id,title,content,is_published,updated_at').single()
-  if (error) throw new Error('Could not save the draft: ' + error.message)
+  logActivity(client, account.user, published?.publishedId ? 'publish_link' : 'save_draft', {
+    draftId: data.id,
+    title: data.title,
+    recipient: design?.name || '',
+    ...(published?.publishedId
+      ? { publishedId: published.publishedId, publishedLink: published.publishedLink || '' }
+      : {}),
+  })
   return { draft: data, big: bytes > 2.5 * 1024 * 1024 }
 }
 
@@ -417,7 +494,11 @@ export function DraftList({ account, basePath, onOpen }) {
     const { error: err } = await account.client.current
       .from('romantic_sites').delete().eq('id', draft.id)
     if (err) setError('Could not delete: ' + err.message)
-    else setDrafts((d) => (d || []).filter((x) => x.id !== draft.id))
+    else {
+      setDrafts((d) => (d || []).filter((x) => x.id !== draft.id))
+      logActivity(account.client.current, account.user, 'delete_draft',
+        { draftId: draft.id, title: draft.title })
+    }
     setBusyId('')
   }
 

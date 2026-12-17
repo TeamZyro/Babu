@@ -82,3 +82,19 @@ to the live Creator, in its own way:
   (`SUPABASE_URL` defaults to the branch project and can be overridden via
   env), (3) turn on the Email + Google providers in Supabase Auth and allow
   the site URL (with the hosting prefix) in URL Configuration.
+
+## Admin panel (/admin)
+- Bootstrap admin: `saqibbhai1201@gmail.com` — always an admin.
+- One-time setup: run `supabase/admin.sql` in the Supabase SQL Editor
+  (after `supabase/schema.sql`). It creates `public.admins` and
+  `public.activity_log`, the `public.is_admin()` helper, RLS policies,
+  and an admin read-only view of all `romantic_sites` drafts.
+- Signed-in admins see a "🛡️ Admin" button on the dashboard. The panel
+  shows stats, activity (who logged in with which email, draft saves,
+  published/generated links), users grouped by email, all drafts, and
+  an Admins tab to grant/remove admin for other emails from the web.
+  The bootstrap admin can never be removed.
+- Security is enforced by RLS, not the UI: only admins can read
+  `admins` / `activity_log` / all drafts; users can only insert their
+  own activity rows (own user id + own JWT email). Activity logging is
+  best-effort and never blocks the site; guests are not logged.
