@@ -132,13 +132,33 @@ button:focus-visible, input:focus-visible { outline:3px solid #b57edc; outline-o
 .jdot.done { color:#e7548f; border-color:#f2a9c9; background:#ffe4ef; }
 .jdot.active { background:linear-gradient(135deg,#f77fb2,#c59bff); color:#fff; border-color:#fff;
   box-shadow:0 4px 14px rgba(214,110,170,.5); transform:scale(1.15); }
-.journey-main { padding-top:3.4rem; padding-bottom:15.5rem; position:relative; z-index:1; }
+/* Page-change nav: fixed bar at the very bottom (safe-area), clearly
+   separated from page text. It used to float at bottom:11.3rem, right
+   over the letters/cards, making text hard to read. */
+.journey-main { padding-top:3.4rem; padding-bottom:8.2rem; position:relative; z-index:1; }
 .journey-main .sec { padding-top:2.2rem; }
-.journey-main .hero { min-height:calc(100vh - 17rem); padding-top:2rem; }
-.journey-nav { position:fixed; left:.6rem; right:.6rem; bottom:11.3rem; z-index:46; max-width:720px; margin:0 auto;
-  display:flex; justify-content:space-between; gap:.8rem; pointer-events:none; }
-.journey-nav .btn { pointer-events:auto; padding:.8rem 1.35rem; }
-.journey-nav .btn:disabled { opacity:.35; }
+.journey-main .hero { min-height:calc(100svh - 12rem); padding-top:2rem; padding-bottom:1rem; }
+.journey-nav { position:fixed; left:.6rem; right:.6rem;
+  bottom:calc(max(.6rem, env(safe-area-inset-bottom)));
+  z-index:46; max-width:720px; margin:0 auto; box-sizing:border-box;
+  display:flex; justify-content:space-between; align-items:center; gap:.8rem;
+  padding:.55rem .6rem; border-radius:999px;
+  background:rgba(255,240,247,.88); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border:1.5px solid rgba(255,255,255,.95);
+  box-shadow:0 12px 34px rgba(180,80,135,.32); }
+.journey-nav .btn { flex:1; max-width:16rem; min-height:3.2rem; padding:.85rem 1.2rem;
+  font-size:1.05rem; font-weight:800; white-space:nowrap; }
+.journey-nav .btn-ghost { background:#fff; color:#8a2458; border:2px solid #f2a9c9; }
+.journey-nav .btn:disabled { opacity:.4; }
+@media (max-height:520px) {
+  .journey-main { padding-top:3.1rem; padding-bottom:6.4rem; }
+  .journey-main .sec { padding-top:1.1rem; padding-bottom:1.4rem; }
+  .journey-main .hero { min-height:0; padding-top:1rem; }
+  .journey-nav { left:.45rem; right:.45rem;
+    bottom:calc(max(.45rem, env(safe-area-inset-bottom))); padding:.4rem .45rem; }
+  .journey-nav .btn { min-height:2.7rem; padding:.55rem 1.1rem; font-size:.95rem; }
+  .journey-bar { top:.4rem; padding:.38rem .8rem; }
+}
 
 /* ===== scratch cards ===== */
 .scratch-card { cursor:default; }
