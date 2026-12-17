@@ -398,24 +398,41 @@ function bigScreenTexture() {
 }
 
 function nameLabel(text) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 128
+  // High-resolution, tightly-cropped canvas: the pill fills the sprite,
+  // so the name stays crisp and large at normal camera distance
+  // (the old fixed 512px canvas wasted most of its width on empty
+  // margins and the two tags overlapped into an unreadable smear).
+  const label = String(text || '').slice(0, 24) || 'Saathi'
+  const measure = document.createElement('canvas').getContext('2d')
+  measure.font = '800 112px Nunito, system-ui, sans-serif'
+  const textW = Math.min(980, measure.measureText(label).width)
+  const padL = 118, padR = 52, pillH = 168, pointerH = 44
+  const c = document.createElement('canvas')
+  c.width = Math.ceil(padL + textW + padR)
+  c.height = pillH + pointerH
   const x = c.getContext('2d')
-  const label = String(text || '').slice(0, 24)
-  x.font = '600 54px Nunito, sans-serif'
-  const tw = Math.min(480, x.measureText(label).width + 108)
-  const lx = (512 - tw) / 2
+  x.font = '800 112px Nunito, system-ui, sans-serif'
   // dark pill with pointer, like the reference "● Jake" tag
-  x.fillStyle = 'rgba(38,38,42,.92)'
-  x.beginPath(); x.roundRect(lx, 18, tw, 78, 24); x.fill()
+  x.fillStyle = 'rgba(24,24,30,.96)'
+  x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 6
+  x.beginPath(); x.roundRect(4, 4, c.width - 8, pillH - 8, 52); x.fill(); x.stroke()
   x.beginPath()
-  x.moveTo(256 - 16, 94); x.lineTo(256 + 16, 94); x.lineTo(256, 116); x.closePath(); x.fill()
+  x.moveTo(c.width / 2 - 30, pillH - 6); x.lineTo(c.width / 2 + 30, pillH - 6)
+  x.lineTo(c.width / 2, pillH + pointerH - 4); x.closePath(); x.fill()
   x.fillStyle = '#2dd4d4'
-  x.beginPath(); x.arc(lx + 42, 57, 13, 0, 7); x.fill()
+  x.beginPath(); x.arc(66, pillH / 2, 24, 0, 7); x.fill()
   x.fillStyle = '#fff'; x.textAlign = 'left'; x.textBaseline = 'middle'
-  x.fillText(label, lx + 72, 59, 380)
+  x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 6; x.shadowOffsetY = 3
+  x.fillText(label, padL, pillH / 2 + 4, textW)
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }))
-  sp.scale.set(1.28, 0.32, 1); sp.position.y = 2.16; sp.renderOrder = 20
+  tex.anisotropy = 8
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: tex, transparent: true, depthTest: false, depthWrite: false,
+    toneMapped: false, fog: false,
+  }))
+  const h = 0.4 // world height of the tag (group scale 1.14 on top)
+  sp.scale.set(h * (c.width / c.height), h, 1)
+  sp.position.y = 2.24; sp.renderOrder = 30
   return sp
 }
 
@@ -640,6 +657,13 @@ const lerpAngle = (a, b, k) => {
   if (d < -Math.PI) d += Math.PI * 2
   return a + d * k
 }
+// Smallest signed angle from a to b, and how aligned a character's
+// facing is with where it is actually moving (1 = straight ahead,
+// 0 = sideways, -1 = backwards). Movement is scaled by alignment so
+// nobody moonwalks backwards while still turning around.
+const angleDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a))
+const facingAlign = (heading, moveHeading) =>
+  Math.max(0.12, Math.cos(angleDiff(heading, moveHeading)))
 
 // Full-screen game: layout fills the viewport even where native
 // fullscreen is unavailable (iOS Safari); where supported we also ask
@@ -1339,8 +1363,12 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     const companion = buildCharacter(gender === 'male' ? 'female' : 'male', companionDisplayName())
     player.group.position.set(0, 0, 50)
     player.heading = Math.PI // face -z (towards the arch)
-    companion.group.position.set(1.4, 0, 50.6)
+    // companion starts at the follow spot (player's left, slightly
+    // behind) so she/he doesn't cross in front walking sideways
+    companion.group.position.set(-1.05, 0, 50.5)
     companion.heading = Math.PI
+    // stagger tag heights so the two names never overlap when close
+    if (companion.label) companion.label.position.y = 2.52
     scene.add(player.group, companion.group)
     ;[player, companion].forEach((ch) => ch.group.traverse((o) => {
       if (o.isMesh && o.userData.cast) o.castShadow = true
@@ -1495,7 +1523,8 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     }
     api.current.teleport = (z) => {
       player.group.position.set(0, 0, z); player.heading = Math.PI
-      companion.group.position.set(1.4, 0, z + 0.6)
+      companion.group.position.set(-1.05, 0, z + 0.5); companion.heading = Math.PI
+      player.vel.set(0, 0); companion.vel.set(0, 0)
       S.camYaw = S.camYawT = 0; S.camPitch = S.camPitchT = 0.4; S.camDist = 6.3
       camPos.set(0, 5.9, z + 7.3)
     }
@@ -1519,6 +1548,9 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       yaw: S.camYaw, pitch: S.camPitch,
       px: player.group.position.x, pz: player.group.position.z,
       heading: player.heading, carrying: S.carrying, holding: S.holding,
+      cx: companion.group.position.x, cz: companion.group.position.z,
+      companionHeading: companion.heading,
+      pvx: player.vel.x, pvz: player.vel.y, cvx: companion.vel.x, cvz: companion.vel.y,
     })
     window.__babuMuseum = api.current
     api.current.reset = () => {
@@ -1528,7 +1560,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       S.holding = false; setHolding(false); S.hugT = 0
       player.group.position.set(0, 0, -40)
       player.heading = Math.PI
-      companion.group.position.set(1.4, 0, -39.4)
+      companion.group.position.set(-1.05, 0, -39.5); companion.heading = Math.PI
       setStage('walk')
       setNoCount(0); setNoPos(null)
       setBubble('Phir se ghumte hain! 💖')
@@ -1625,9 +1657,13 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
         pSpeed = Math.hypot(player.vel.x, player.vel.y)
         if (pSpeed > 0.05) {
           const moveHeading = Math.atan2(player.vel.x, player.vel.y)
-          player.heading = lerpAngle(player.heading, moveHeading, 1 - Math.exp(-dt * 8))
-          P.x += player.vel.x * dt
-          P.z += player.vel.y * dt
+          // turn fast, and only move at full speed once facing the
+          // movement direction — pehle mudo, phir chalo (ulta nahi)
+          player.heading = lerpAngle(player.heading, moveHeading, 1 - Math.exp(-dt * 12))
+          const align = facingAlign(player.heading, moveHeading)
+          P.x += player.vel.x * dt * align
+          P.z += player.vel.y * dt * align
+          pSpeed *= align
         }
         P.x = THREE.MathUtils.clamp(P.x, -W / 2 + 1.6, W / 2 - 1.6)
         P.z = THREE.MathUtils.clamp(P.z, -D / 2 + 2.2, D / 2 - 1.8)
@@ -1688,9 +1724,11 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
         const dist = Math.hypot(tmp.x - C.x, tmp.z - C.z)
         if (S.holding && dist <= 3) {
           const hk = 1 - Math.exp(-dt * 6)
+          const prevCx = C.x, prevCz = C.z
           C.x += (tmp.x - C.x) * hk; C.z += (tmp.z - C.z) * hk
-          companion.heading = lerpAngle(companion.heading, player.heading, 1 - Math.exp(-dt * 6))
-          cSpeed = pSpeed
+          // haath pakde hue saathi hamesha player ki disha me face kare
+          companion.heading = lerpAngle(companion.heading, player.heading, 1 - Math.exp(-dt * 12))
+          cSpeed = dt > 0 ? Math.hypot(C.x - prevCx, C.z - prevCz) / dt : pSpeed
         } else if (dist > 14) { C.x = tmp.x; C.z = tmp.z; companion.vel.set(0, 0) } // door par atke to catch-up
         else {
           // critically-damped style follow: velocity eases toward target
@@ -1702,14 +1740,17 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
           companion.vel.y += (tvz - companion.vel.y) * ck2
           cSpeed = Math.hypot(companion.vel.x, companion.vel.y)
           if (cSpeed > 0.08) {
+            const moveHeading = Math.atan2(companion.vel.x, companion.vel.y)
             companion.heading = lerpAngle(companion.heading,
-              Math.atan2(companion.vel.x, companion.vel.y), 1 - Math.exp(-dt * 7))
-            C.x += companion.vel.x * dt
-            C.z += companion.vel.y * dt
+              moveHeading, 1 - Math.exp(-dt * 12))
+            const align = facingAlign(companion.heading, moveHeading)
+            C.x += companion.vel.x * dt * align
+            C.z += companion.vel.y * dt * align
+            cSpeed *= align
           }
           if (S.holding && dist <= 0.6) {
-            companion.heading = lerpAngle(companion.heading, player.heading, 1 - Math.exp(-dt * 5))
-          } else if (cSpeed <= 0.08) {
+            companion.heading = lerpAngle(companion.heading, player.heading, 1 - Math.exp(-dt * 12))
+          } else if (cSpeed <= 0.08 && pSpeed < 0.2) {
           // idle: gaze at nearest framed picture
           let best = null, bd = 1e9
           for (const f of frameSpots) {
@@ -1887,17 +1928,18 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
           if (S.holding && pSpeed > 0.12) { companion.phase = player.phase; cSpeed = pSpeed }
           animateWalk(companion, cSpeed, dt, t + 2)
           if (S.holding) {
-            // HAATH PAKDA: saathi player ke left me hai, andar wali baahein
-            // (player ki left, saathi ki right) neeche-beech me aakar haath milte hain
+            // HAATH PAKDA: saathi player ke local +x side par hai, isliye
+            // andar wali baahein player ki armR (+x) aur saathi ki armL
+            // (-x) hain — pehle ulta pair uth raha tha, haath milte hi
+            // nahi the. Dono beech ki taraf jhuk kar haath milati hain.
             const sway = Math.sin(t * 2.2) * 0.06
-            // andar wali baahein neeche-beech me: haath sach me jude hue
-            player.armL.rotation.x = -0.18 + sway; player.armL.rotation.z = 0.34
-            player.foreL.rotation.x = -0.22 + sway
-            companion.armR.rotation.x = -0.18 + sway; companion.armR.rotation.z = -0.34
-            companion.foreR.rotation.x = -0.22 + sway
+            player.armR.rotation.x = -0.18 + sway; player.armR.rotation.z = 0.36
+            player.foreR.rotation.x = -0.22 + sway
+            companion.armL.rotation.x = -0.18 + sway; companion.armL.rotation.z = -0.36
+            companion.foreL.rotation.x = -0.22 + sway
             // bahar wali baahein aaram se jhoolti hain
-            player.armR.rotation.z = 0.09
-            companion.armL.rotation.z = -0.09
+            player.armL.rotation.z = -0.09
+            companion.armR.rotation.z = 0.09
           } else {
             player.armL.rotation.z = -0.09; player.armR.rotation.z = 0.09
             companion.armL.rotation.z = -0.09; companion.armR.rotation.z = 0.09
@@ -2074,33 +2116,50 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
         )}
         {stage === 'ask' && (
           <div className="marry-overlay">
-            <motion.div className="marry-card glass" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}>
-              <div style={{ fontSize: '2rem' }}>💍</div>
-              <div className="marry-q">{cfg.name ? cfg.name + ', ' : ''}Will you marry me?</div>
-              <div className="marry-sub">{companionName} jawab ka intezaar kar raha hai… 🥺</div>
+            <motion.div className="marry-card" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }}>
+              <span className="marry-q">💍 {cfg.name ? cfg.name + ', ' : ''}Will you marry me?</span>
+              <span className="marry-sub">{companionName} jawab ka intezaar kar raha hai… 🥺</span>
             </motion.div>
-            <button className="btn marry-yes" data-testid="marry-yes"
-              style={{ transform: 'translateX(-50%) scale(' + Math.min(2.7, 1 + noCount * 0.24) + ')' }}
-              onClick={() => api.current.answerYes && api.current.answerYes()}>
-              Yes ❤️
-            </button>
-            <button className="btn marry-no" data-testid="marry-no"
-              style={noPos
-                ? { left: noPos.left + '%', top: noPos.top + '%', transform: 'scale(' + Math.max(0.45, 1 - noCount * 0.09) + ')', opacity: Math.max(0.55, 1 - noCount * 0.06) }
-                : undefined}
-              onClick={() => {
-                if (noCount >= NO_LABELS.length - 1) {
-                  api.current.answerYes && api.current.answerYes()
-                  return
-                }
-                const n = noCount + 1
-                setNoCount(n)
-                api.current.setScreen && api.current.setScreen('ask', n)
-                setNoPos({ left: 4 + Math.random() * 62, top: 34 + Math.random() * 48 })
-                setBubble(PLEAD_LINES[Math.min(n - 1, PLEAD_LINES.length - 1)])
-              }}>
-              {noCount >= NO_LABELS.length - 1 ? 'Yes ❤️' : NO_LABELS[noCount]}
-            </button>
+            <div className="marry-actions">
+              <button className="marry-yes" data-testid="marry-yes"
+                style={{ transform: 'scale(' + Math.min(1.9, 1 + noCount * 0.16) + ')' }}
+                onClick={() => api.current.answerYes && api.current.answerYes()}>
+                Yes ❤️
+              </button>
+              {!noPos && (
+                <button className="marry-no" data-testid="marry-no"
+                  onClick={() => {
+                    if (noCount >= NO_LABELS.length - 1) {
+                      api.current.answerYes && api.current.answerYes()
+                      return
+                    }
+                    const n = noCount + 1
+                    setNoCount(n)
+                    api.current.setScreen && api.current.setScreen('ask', n)
+                    setNoPos({ left: 6 + Math.random() * 62, top: 40 + Math.random() * 20 })
+                    setBubble(PLEAD_LINES[Math.min(n - 1, PLEAD_LINES.length - 1)])
+                  }}>
+                  {noCount >= NO_LABELS.length - 1 ? 'Yes ❤️' : NO_LABELS[noCount]}
+                </button>
+              )}
+            </div>
+            {noPos && (
+              <button className="marry-no marry-no-dodge" data-testid="marry-no"
+                style={{ left: noPos.left + '%', top: noPos.top + '%', transform: 'scale(' + Math.max(0.5, 1 - noCount * 0.08) + ')', opacity: Math.max(0.85, 1 - noCount * 0.03) }}
+                onClick={() => {
+                  if (noCount >= NO_LABELS.length - 1) {
+                    api.current.answerYes && api.current.answerYes()
+                    return
+                  }
+                  const n = noCount + 1
+                  setNoCount(n)
+                  api.current.setScreen && api.current.setScreen('ask', n)
+                  setNoPos({ left: 6 + Math.random() * 62, top: 40 + Math.random() * 20 })
+                  setBubble(PLEAD_LINES[Math.min(n - 1, PLEAD_LINES.length - 1)])
+                }}>
+                {noCount >= NO_LABELS.length - 1 ? 'Yes ❤️' : NO_LABELS[noCount]}
+              </button>
+            )}
           </div>
         )}
         {stage === 'kissask' && (

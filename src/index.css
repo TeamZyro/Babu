@@ -413,8 +413,53 @@ button:focus-visible, input:focus-visible { outline:3px solid #b57edc; outline-o
   .kiss-bar-no, .kiss-bar-yes { padding:.5rem 1rem; font-size:.9rem; }
 }
 
-/* marry card compact so the big screen stays visible like the video */
-.marry-card { top:6.5%; padding:.55rem .9rem .65rem; }
-.marry-card > div:first-child { font-size:1.3rem !important; }
-.marry-q { font-size:clamp(1.35rem,5.5vw,1.9rem); }
-.museum-bubble.ask { top:29%; }
+/* ===== marry ask: compact pill + bottom buttons, like the video =====
+   No giant card: the question lives on the big screen, characters stay
+   visible, Yes/No are opaque and high-contrast. (The old giant white
+   slab was the speech bubble stretched by top+bottom both being set.) */
+.marry-overlay { z-index:11; }
+.marry-card { position:absolute; top:calc(max(.6rem, env(safe-area-inset-top)) + 5.4rem);
+  left:0; right:0; margin:0 auto; width:fit-content; max-width:min(92vw, 34rem);
+  box-sizing:border-box; text-align:center; padding:.55rem 1.1rem .65rem;
+  background:rgba(24,18,30,.9); border:1.5px solid rgba(255,160,200,.75);
+  border-radius:999px; box-shadow:0 10px 30px rgba(30,8,25,.45); }
+.marry-q { display:block; font-family:'Cormorant Garamond',serif; font-style:italic;
+  font-weight:700; font-size:clamp(1.25rem,5.4vw,1.8rem); line-height:1.15;
+  color:#fff; overflow-wrap:break-word; }
+.marry-sub { display:block; font-size:.85rem; font-weight:700; color:#ffb9d4; margin-top:.15rem; }
+.marry-actions { position:absolute; left:0; right:0; margin:0 auto; width:fit-content;
+  max-width:94vw; bottom:calc(max(.8rem, env(safe-area-inset-bottom)) + .4rem);
+  display:flex; align-items:flex-end; justify-content:center; gap:.9rem; }
+.marry-yes, .marry-no { pointer-events:auto; touch-action:manipulation; cursor:pointer;
+  font:inherit; font-weight:800; border-radius:999px; white-space:nowrap;
+  max-width:46vw; overflow:hidden; text-overflow:ellipsis;
+  transition:transform .28s ease, left .28s ease, top .28s ease, opacity .28s ease;
+  -webkit-tap-highlight-color:transparent; }
+.marry-yes { position:relative; left:auto; top:auto; z-index:3;
+  font-size:1.2rem; padding:.9rem 2.1rem; color:#fff; border:2px solid #fff;
+  background:linear-gradient(135deg,#f43f8e,#d61c69);
+  box-shadow:0 10px 28px rgba(214,28,105,.55); transform-origin:bottom center; }
+.marry-no { position:relative; left:auto; top:auto; z-index:3;
+  font-size:1.05rem; padding:.82rem 1.7rem; color:#7a1748;
+  background:#fff; border:2px solid #f2a7c6;
+  box-shadow:0 8px 22px rgba(60,20,45,.4); transform-origin:bottom center; }
+.marry-no-dodge { position:absolute; z-index:3; }
+/* pleading bubble: small, above the buttons, never stretched */
+.museum-bubble.ask { top:auto; bottom:calc(max(.8rem, env(safe-area-inset-bottom)) + 5.6rem);
+  width:min(88vw, 24rem); z-index:12; background:rgba(255,250,252,.97); }
+@media (max-height:520px) {
+  .marry-card { top:calc(max(.45rem, env(safe-area-inset-top)) + 3.75rem);
+    padding:.4rem 1rem .5rem; max-width:min(94vw, 36rem); }
+  .marry-q { font-size:clamp(1.15rem,4.2vw,1.6rem); }
+  .marry-sub { font-size:.78rem; }
+  .marry-actions { bottom:calc(max(.55rem, env(safe-area-inset-bottom)) + .2rem); gap:.8rem; }
+  .marry-yes { font-size:1.05rem; padding:.68rem 1.7rem; }
+  .marry-no { font-size:.95rem; padding:.62rem 1.35rem; }
+  .museum-bubble.ask { top:auto;
+    bottom:calc(max(.55rem, env(safe-area-inset-bottom)) + 4.4rem);
+    width:min(60vw, 26rem); font-size:.8rem; }
+}
+/* kiss bar + final card contrast (not washed out) */
+.kiss-bar-no { border:1.5px solid rgba(255,255,255,.55); }
+.museum-final { background:rgba(255,246,250,.97); color:var(--plum);
+  border:1.5px solid rgba(242,167,198,.9); box-shadow:0 14px 40px rgba(60,20,45,.35); }
