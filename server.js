@@ -156,6 +156,7 @@ function cleanDesign(raw) {
   const design = {
     name,
     password,
+    hint: str(raw.hint, 120, 'Hint'),
     signOff: str(raw.signOff, 80, 'Sign-off'),
     photos,
     letters,

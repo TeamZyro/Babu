@@ -41,6 +41,7 @@ export function Gate({ onUnlock, createHref }) {
             <div className="big-heart" style={{ display: 'inline-block' }}><Heart /></div>
             <h1 style={{ fontSize: '1.9rem' }}>A little surprise is waiting for you, {cfg.name}...</h1>
             <p>Enter your special key to unlock our little world.</p>
+            {cfg.hint && <p style={{ fontWeight: 700 }}>💡 Hint: {cfg.hint}</p>}
             <input type="password" inputMode="numeric" autoComplete="off" value={pw}
               onChange={(e) => { setPw(e.target.value); setErr(false) }} aria-label="Secret key" placeholder="••••" />
             <div className="err" role="alert">{err ? "Oops! That's not our magic key. Try again, sweetheart." : ''}</div>

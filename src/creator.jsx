@@ -44,6 +44,7 @@ function compressPhoto(file) {
 export function Creator({ basePath }) {
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
+  const [hint, setHint] = useState('')
   const [signOff, setSignOff] = useState(cfg.signOff || 'Only Yours.')
   const [photos, setPhotos] = useState([])
   const [letters, setLetters] = useState(() =>
@@ -109,6 +110,7 @@ export function Creator({ basePath }) {
     const design = {
       name: name.trim(),
       password: password.trim(),
+      hint: hint.trim(),
       signOff: signOff.trim(),
       photos,
       letters: cleanLetters,
@@ -153,7 +155,7 @@ export function Creator({ basePath }) {
   }
 
   const waText = result
-    ? encodeURIComponent(`Tumhare liye ek chhota sa surprise hai ${name.trim() ? name.trim() + ' ' : ''}💖\n${result.link}\nSpecial key tumhe pata hai… 😉`)
+    ? encodeURIComponent(`Tumhare liye ek chhota sa surprise hai ${name.trim() ? name.trim() + ' ' : ''}💖\n${result.link}\nHint gate par milega… 😉`)
     : ''
 
   return (
@@ -180,7 +182,14 @@ export function Creator({ basePath }) {
           <span>Special key (password) *</span>
           <input value={password} onChange={(e) => setPassword(e.target.value)} maxLength={64}
             placeholder="Jaise koi date ya number" autoComplete="off" />
-          <small>Ye key use alag se bata dena — bina iske surprise nahi khulega.</small>
+          <small>Ye key sirf jise link bhejoge uske liye hai — bina iske surprise nahi khulega.</small>
+        </label>
+
+        <label className="field">
+          <span>Key ka hint (jo link kholega use dikhega)</span>
+          <input value={hint} onChange={(e) => setHint(e.target.value)} maxLength={120}
+            placeholder="Jaise: hamari pehli mulaqat ki date" autoComplete="off" />
+          <small>Hint gate par dikhega taaki use key yaad aa jaye.</small>
         </label>
 
         <label className="field">

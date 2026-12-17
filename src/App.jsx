@@ -58,7 +58,7 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [step])
 
-  if (route.mode === 'creator') {
+  if (route.mode === 'creator' || route.mode === 'home') {
     return <><Creator basePath={route.basePath} /><TapHearts /></>
   }
   if (designState !== 'ready') {

@@ -7,6 +7,7 @@
 const config = {
   name: 'Barnali',
   password: '1310',
+  hint: '',
   signOff: 'Only Yours.',
 
   // Put images in /public/photos and use paths like '/photos/1.jpg'.
@@ -80,6 +81,7 @@ export function applyDesign(design) {
   if (!design || typeof design !== 'object') return config
   if (typeof design.name === 'string' && design.name.trim()) config.name = design.name.trim()
   if (typeof design.password === 'string' && design.password) config.password = design.password
+  if (typeof design.hint === 'string') config.hint = design.hint
   if (typeof design.signOff === 'string') config.signOff = design.signOff
   if (Array.isArray(design.photos) && design.photos.length) {
     config.photos = design.photos.slice(0, 6).map((p) => ({
