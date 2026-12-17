@@ -130,125 +130,255 @@ function floorTexture() {
 
 const mat = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.05, ...opts })
 
-function buildCharacter(gender) {
+function collectionPlaqueTexture() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 640
+  const x = c.getContext('2d')
+  const g = x.createLinearGradient(0, 0, 0, 640)
+  g.addColorStop(0, '#fff8ee'); g.addColorStop(1, '#ffe4ef')
+  x.fillStyle = g; x.fillRect(0, 0, 1024, 640)
+  x.strokeStyle = '#d9a441'; x.lineWidth = 12; x.strokeRect(24, 24, 976, 592)
+  x.strokeStyle = '#c2437f'; x.lineWidth = 3; x.strokeRect(48, 48, 928, 544)
+  x.textAlign = 'center'
+  x.fillStyle = '#8a6a3a'; x.font = '700 44px Georgia, serif'
+  x.fillText('✦  A PERMANENT COLLECTION  ✦', 512, 130)
+  x.fillStyle = '#5b2a4a'; x.font = 'italic 700 92px Georgia, serif'
+  x.fillText('For ' + (cfg.name || 'You'), 512, 250, 900)
+  x.font = 'italic 52px Georgia, serif'; x.fillStyle = '#7a3a5e'
+  x.fillText('Every cold day felt warm with you.', 512, 360, 900)
+  x.fillText('This museum is yours.', 512, 435, 900)
+  x.font = '64px serif'; x.fillStyle = '#e7548f'
+  x.fillText('♥', 512, 520)
+  x.font = 'italic 600 54px Georgia, serif'; x.fillStyle = '#5b2a4a'
+  x.fillText('Love, ' + companionDisplayName(), 512, 590, 900)
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  return tex
+}
+
+function bigScreenTexture() {
+  const c = document.createElement('canvas'); c.width = 1280; c.height = 640
+  const x = c.getContext('2d')
+  const g = x.createLinearGradient(0, 0, 1280, 640)
+  g.addColorStop(0, '#2b1530'); g.addColorStop(0.5, '#5b2450'); g.addColorStop(1, '#2b1530')
+  x.fillStyle = g; x.fillRect(0, 0, 1280, 640)
+  x.fillStyle = 'rgba(255,255,255,.85)'
+  for (let k = 0; k < 90; k++) { x.beginPath(); x.arc(Math.random()*1280, Math.random()*640, Math.random()*2.6+0.7, 0, 7); x.fill() }
+  // cute cat face (canvas drawn)
+  const cx = 640, cy = 255
+  x.fillStyle = '#fff'
+  ;[-1,1].forEach((sx)=>{
+    x.beginPath()
+    x.moveTo(cx + 105*sx, cy - 95); x.lineTo(cx + 150*sx, cy - 185); x.lineTo(cx + 45*sx, cy - 140)
+    x.closePath(); x.fill()
+    x.fillStyle = '#ffb3d3'
+    x.beginPath()
+    x.moveTo(cx + 100*sx, cy - 108); x.lineTo(cx + 128*sx, cy - 162); x.lineTo(cx + 62*sx, cy - 132)
+    x.closePath(); x.fill()
+    x.fillStyle = '#fff'
+  })
+  x.beginPath(); x.ellipse(cx, cy, 165, 135, 0, 0, 7); x.fill()
+  ;[-1,1].forEach((sx)=>{
+    x.fillStyle = '#2b2118'
+    x.beginPath(); x.ellipse(cx + 62*sx, cy - 18, 17, 26, 0, 0, 7); x.fill()
+    x.fillStyle = '#fff'
+    x.beginPath(); x.arc(cx + 68*sx, cy - 28, 7, 0, 7); x.fill()
+    x.fillStyle = 'rgba(255,143,184,.85)'
+    x.beginPath(); x.ellipse(cx + 112*sx, cy + 32, 30, 17, 0, 0, 7); x.fill()
+  })
+  x.fillStyle = '#ff8fb8'
+  x.beginPath(); x.ellipse(cx, cy + 22, 13, 9, 0, 0, 7); x.fill()
+  x.strokeStyle = '#b04a6e'; x.lineWidth = 6; x.lineCap = 'round'
+  x.beginPath(); x.arc(cx - 16, cy + 34, 17, 0.15*Math.PI, 0.95*Math.PI); x.stroke()
+  x.beginPath(); x.arc(cx + 16, cy + 34, 17, 0.05*Math.PI, 0.85*Math.PI); x.stroke()
+  x.strokeStyle = 'rgba(90,50,80,.6)'; x.lineWidth = 4
+  ;[-1,1].forEach((sx)=>{ for (let k=0;k<3;k++){
+    x.beginPath(); x.moveTo(cx + 118*sx, cy + 8 + k*20); x.lineTo(cx + 185*sx, cy - 4 + k*24); x.stroke()
+  }})
+  x.textAlign = 'center'
+  x.fillStyle = '#fff'; x.font = 'italic 700 84px Georgia, serif'
+  x.shadowColor = 'rgba(255,92,158,.9)'; x.shadowBlur = 26
+  x.fillText('Will you marry me? 🥺', 640, 545, 1180)
+  x.shadowBlur = 0
+  x.font = '52px serif'; x.fillStyle = '#ffd98a'
+  x.fillText('♥  ♥  ♥', 640, 95)
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  return tex
+}
+
+function nameLabel(text, color = '#c2437f') {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128
+  const x = c.getContext('2d')
+  const label = String(text || '').slice(0, 24)
+  x.font = '700 56px Nunito, sans-serif'
+  const tw = Math.min(470, x.measureText(label).width + 64)
+  const lx = (512 - tw) / 2
+  x.fillStyle = 'rgba(255,250,252,.94)'
+  x.strokeStyle = color; x.lineWidth = 6
+  x.beginPath(); x.roundRect(lx, 22, tw, 84, 42); x.fill(); x.stroke()
+  x.fillStyle = '#5b2a4a'; x.textAlign = 'center'; x.textBaseline = 'middle'
+  x.fillText(label, 256, 66, 440)
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }))
+  sp.scale.set(2.0, 0.5, 1); sp.position.y = 2.62; sp.renderOrder = 20
+  return sp
+}
+
+function buildCharacter(gender, name = '') {
   const female = gender === 'female'
   const g = new THREE.Group()
-  const skin = mat(0xffd9bd, { roughness: 0.6 })
-  const hairC = mat(female ? 0x4a2c20 : 0x2b2118, { roughness: 0.9 })
+  const skin = mat(0xffd9bd, { roughness: 0.55 })
+  const hairC = mat(female ? 0x5a3423 : 0x2b2118, { roughness: 0.85 })
+  const outfit = female ? 0xf77fb2 : 0x2f7f8f
 
-  // legs (pivot at hip)
-  const legGeo = new THREE.CylinderGeometry(0.1, 0.085, 0.72, 10)
+  // chibi legs (short, pivot at hip)
+  const legGeo = new THREE.CylinderGeometry(0.105, 0.09, 0.56, 10)
   const mkLeg = (sx) => {
     const pivot = new THREE.Group()
-    pivot.position.set(0.14 * sx, 0.82, 0)
+    pivot.position.set(0.15 * sx, 0.68, 0)
     const leg = new THREE.Mesh(legGeo, female ? skin : mat(0x33415e))
-    leg.position.y = -0.36
+    leg.position.y = -0.28
     pivot.add(leg)
-    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.1, 0.3), mat(female ? 0xe7548f : 0x22242e))
-    shoe.position.set(0, -0.74, 0.05)
-    pivot.add(shoe)
+    // sneaker/shoe with white sole
+    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.07, 0.34), mat(0xffffff, { roughness: 0.5 }))
+    sole.position.set(0, -0.6, 0.06); pivot.add(sole)
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.11, 0.32), mat(female ? 0xe7548f : 0x3a6ea5))
+    shoe.position.set(0, -0.52, 0.05); pivot.add(shoe)
     g.add(pivot)
     return pivot
   }
   const legL = mkLeg(-1), legR = mkLeg(1)
 
-  // body
+  // body (short & cute)
   if (female) {
-    const dress = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.52, 0.95, 20), mat(0xf77fb2, { roughness: 0.55 }))
-    dress.position.y = 1.05
-    g.add(dress)
-    const sash = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.045, 8, 24), mat(0xffd98a, { metalness: 0.6, roughness: 0.3 }))
-    sash.rotation.x = Math.PI / 2; sash.position.y = 1.42
-    g.add(sash)
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.24, 0.34, 16), mat(0xf77fb2, { roughness: 0.55 }))
-    torso.position.y = 1.55
-    g.add(torso)
+    const dress = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.56, 0.82, 22), mat(outfit, { roughness: 0.5 }))
+    dress.position.y = 0.92; g.add(dress)
+    const hem = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.05, 8, 28), mat(0xffffff, { roughness: 0.6 }))
+    hem.rotation.x = Math.PI / 2; hem.position.y = 0.54; g.add(hem)
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.05, 8, 24), mat(0xffd98a, { metalness: 0.6, roughness: 0.3 }))
+    belt.rotation.x = Math.PI / 2; belt.position.y = 1.26; g.add(belt)
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.32, 16), mat(outfit, { roughness: 0.5 }))
+    torso.position.y = 1.4; g.add(torso)
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.04, 8, 20), mat(0xffffff))
+    collar.rotation.x = Math.PI / 2; collar.position.y = 1.55; g.add(collar)
   } else {
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.72, 16), mat(0x2f7f8f, { roughness: 0.6 }))
-    torso.position.y = 1.2
-    g.add(torso)
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.04, 8, 20), mat(0xffffff))
-    collar.rotation.x = Math.PI / 2; collar.position.y = 1.55
-    g.add(collar)
-    const heart = new THREE.Mesh(heartGeometry(0.22), mat(0xff6fa5, { emissive: 0xaa2a5e, emissiveIntensity: 0.35 }))
-    heart.position.set(0, 1.3, 0.27)
-    g.add(heart)
+    // hoodie
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.33, 0.66, 18), mat(outfit, { roughness: 0.65 }))
+    torso.position.y = 1.08; g.add(torso)
+    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), mat(0x256b7a, { roughness: 0.7 }))
+    hood.scale.set(1, 0.75, 0.7); hood.position.set(0, 1.46, -0.18); g.add(hood)
+    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.08), mat(0x256b7a, { roughness: 0.7 }))
+    pocket.position.set(0, 0.92, 0.29); g.add(pocket)
+    const zip = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.55, 0.03), mat(0xffffff, { roughness: 0.4 }))
+    zip.position.set(0, 1.18, 0.315); g.add(zip)
+    const heart = new THREE.Mesh(heartGeometry(0.2), mat(0xff6fa5, { emissive: 0xaa2a5e, emissiveIntensity: 0.35 }))
+    heart.position.set(0.14, 1.3, 0.29); g.add(heart)
   }
 
-  // arms (pivot at shoulder)
-  const armGeo = new THREE.CylinderGeometry(0.075, 0.065, 0.62, 10)
+  // arms: sleeve upper + skin forearm + hand (pivot at shoulder)
   const mkArm = (sx) => {
     const pivot = new THREE.Group()
-    pivot.position.set(0.34 * sx, 1.48, 0)
-    pivot.rotation.z = 0.14 * sx
-    const sleeve = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), mat(female ? 0xf77fb2 : 0x2f7f8f))
-    pivot.add(sleeve)
-    const arm = new THREE.Mesh(armGeo, skin)
-    arm.position.y = -0.3
-    pivot.add(arm)
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), skin)
-    hand.position.y = -0.63
-    pivot.add(hand)
+    pivot.position.set(0.36 * sx, 1.42, 0)
+    pivot.rotation.z = 0.16 * sx
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.34, 10), mat(outfit, { roughness: 0.6 }))
+    sleeve.position.y = -0.16; pivot.add(sleeve)
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.062, 0.34, 10), skin)
+    arm.position.y = -0.47; pivot.add(arm)
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), skin)
+    hand.position.y = -0.66; pivot.add(hand)
     g.add(pivot)
     return pivot
   }
   const armL = mkArm(-1), armR = mkArm(1)
 
-  // head
+  // BIG chibi head
   const head = new THREE.Group()
-  head.position.y = 1.86
-  const face = new THREE.Mesh(new THREE.SphereGeometry(0.27, 24, 18), skin)
+  head.position.y = 1.92
+  const face = new THREE.Mesh(new THREE.SphereGeometry(0.4, 28, 22), skin)
+  face.scale.set(1, 0.94, 0.96)
   head.add(face)
-  const eyeGeo = new THREE.SphereGeometry(0.032, 8, 8)
-  const eyeM = mat(0x2b2118, { roughness: 0.3 })
   ;[-1, 1].forEach((sx) => {
-    const eye = new THREE.Mesh(eyeGeo, eyeM)
-    eye.position.set(0.1 * sx, 0.03, 0.245)
-    head.add(eye)
-    const blush = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8),
-      new THREE.MeshStandardMaterial({ color: 0xff9fc0, roughness: 1, transparent: true, opacity: 0.75 }))
-    blush.scale.set(1, 0.6, 0.35)
-    blush.position.set(0.17 * sx, -0.06, 0.21)
-    head.add(blush)
+    // sparkly eye: dark + white highlight + tiny second sparkle
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 10), mat(0x2b2118, { roughness: 0.25 }))
+    eye.scale.set(0.85, 1.25, 0.55)
+    eye.position.set(0.145 * sx, 0.02, 0.355); head.add(eye)
+    const hl = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffffff }))
+    hl.position.set(0.145 * sx + 0.02, 0.055, 0.395); head.add(hl)
+    const hl2 = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffffff }))
+    hl2.position.set(0.145 * sx - 0.018, -0.015, 0.398); head.add(hl2)
+    // lashes for female
+    if (female) {
+      const lash = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.014, 6, 12, Math.PI * 0.8), mat(0x2b2118))
+      lash.position.set(0.145 * sx, 0.045, 0.37)
+      lash.rotation.z = Math.PI * 0.1 * sx
+      head.add(lash)
+    }
+    const blush = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8),
+      new THREE.MeshStandardMaterial({ color: 0xff8fb8, roughness: 1, transparent: true, opacity: 0.8 }))
+    blush.scale.set(1.15, 0.65, 0.35)
+    blush.position.set(0.25 * sx, -0.1, 0.3); head.add(blush)
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), skin)
+    ear.position.set(0.4 * sx, -0.02, 0); head.add(ear)
   })
-  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.016, 8, 16, Math.PI), mat(0xb04a6e))
-  smile.position.set(0, -0.07, 0.245)
-  smile.rotation.z = Math.PI
-  head.add(smile)
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), mat(0xf2b48f))
+  nose.position.set(0, -0.05, 0.39); head.add(nose)
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.02, 8, 18, Math.PI), mat(0xb04a6e))
+  smile.position.set(0, -0.1, 0.365); smile.rotation.z = Math.PI; head.add(smile)
+
   // hair
-  const hairTop = new THREE.Mesh(new THREE.SphereGeometry(0.29, 24, 18), hairC)
-  hairTop.scale.set(1, 0.92, 1)
-  hairTop.position.set(0, 0.07, -0.045)
-  head.add(hairTop)
-  const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.27, 20, 14), hairC)
-  fringe.scale.set(1, 0.55, 0.9)
-  fringe.position.set(0, 0.17, 0.06)
-  head.add(fringe)
   if (female) {
-    const longHair = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.34, 0.95, 16), hairC)
-    longHair.scale.z = 0.62
-    longHair.position.set(0, -0.42, -0.17)
-    head.add(longHair)
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.43, 26, 20), hairC)
+    cap.scale.set(1.02, 0.95, 1.02); cap.position.set(0, 0.1, -0.06); head.add(cap)
+    const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.4, 22, 16), hairC)
+    fringe.scale.set(1, 0.52, 0.92); fringe.position.set(0, 0.26, 0.1); head.add(fringe)
+    // long wavy back hair: stacked spheres tapering down
+    for (let k = 0; k < 5; k++) {
+      const seg = new THREE.Mesh(new THREE.SphereGeometry(0.4 - k * 0.035, 18, 14), hairC)
+      seg.scale.set(1.05, 0.85, 0.62)
+      seg.position.set(Math.sin(k * 1.7) * 0.05, -0.18 - k * 0.3, -0.3)
+      head.add(seg)
+    }
+    // side strands framing face
+    ;[-1, 1].forEach((sx) => {
+      for (let k = 0; k < 3; k++) {
+        const seg = new THREE.Mesh(new THREE.SphereGeometry(0.13 - k * 0.02, 12, 10), hairC)
+        seg.scale.set(0.8, 1.5, 0.8)
+        seg.position.set(0.38 * sx, -0.12 - k * 0.34, 0.12)
+        head.add(seg)
+      }
+    })
+    // headband + bow
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.035, 8, 28, Math.PI), mat(0xff4d8d, { roughness: 0.45 }))
+    band.position.set(0, 0.12, 0.02); band.rotation.z = 0; head.add(band)
     const bow = new THREE.Group()
     ;[-1, 1].forEach((sx) => {
-      const wing = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.2, 10), mat(0xff4d8d, { roughness: 0.5 }))
-      wing.rotation.z = sx * 1.9
-      wing.position.x = 0.1 * sx
-      bow.add(wing)
+      const wing = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 10), mat(0xff4d8d, { roughness: 0.45 }))
+      wing.rotation.z = sx * 1.9; wing.position.x = 0.13 * sx; bow.add(wing)
     })
-    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), mat(0xd6336c))
-    bow.add(knot)
-    bow.position.set(0.19, 0.3, 0.1)
-    head.add(bow)
+    bow.add(new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), mat(0xd6336c)))
+    bow.position.set(0.3, 0.42, 0.16); head.add(bow)
+  } else {
+    // swept styled hair: cap + swoop fringe + side fade
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.425, 26, 20), hairC)
+    cap.scale.set(1.01, 0.88, 1.01); cap.position.set(0, 0.14, -0.05); head.add(cap)
+    const swoop = new THREE.Mesh(new THREE.SphereGeometry(0.38, 22, 16), hairC)
+    swoop.scale.set(1.05, 0.42, 0.85); swoop.position.set(0.07, 0.3, 0.14)
+    swoop.rotation.z = -0.18; head.add(swoop)
+    const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.34, 10), hairC)
+    tuft.position.set(-0.12, 0.52, 0.08); tuft.rotation.z = 0.5; head.add(tuft)
+    ;[-1, 1].forEach((sx) => {
+      const side = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), hairC)
+      side.scale.set(0.45, 0.8, 0.95); side.position.set(0.36 * sx, 0.08, -0.05); head.add(side)
+    })
   }
   g.add(head)
+  if (name) g.add(nameLabel(name, female ? '#e7548f' : '#2f7f8f'))
 
-  // soft blob shadow
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20),
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.46, 20),
     new THREE.MeshBasicMaterial({ color: 0x5b2a4a, transparent: true, opacity: 0.22, depthWrite: false }))
-  shadow.rotation.x = -Math.PI / 2
-  shadow.position.y = 0.02
-  g.add(shadow)
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.02; g.add(shadow)
 
   return { group: g, head, armL, armR, legL, legR, phase: Math.random() * 6, heading: 0 }
 }
@@ -353,6 +483,9 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
   const [noPos, setNoPos] = useState(null) // {left, top} % — No button dodge position
   const [room, setRoom] = useState(ROOMS[0])
   const [carrying, setCarrying] = useState(false)
+  const [holding, setHolding] = useState(false)
+  const [kissNoCount, setKissNoCount] = useState(0)
+  const [kissNoPos, setKissNoPos] = useState(null)
   const companionName = companionDisplayName()
 
   useEffect(() => {
@@ -590,13 +723,38 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     }))
 
     // banner + heart arch + ring pedestal (propose spot)
-    const banner = new THREE.Mesh(new THREE.PlaneGeometry(13, 3.25),
+    const banner = new THREE.Mesh(new THREE.PlaneGeometry(11, 2.4),
       new THREE.MeshStandardMaterial({ map: bannerTexture(), roughness: 0.7 }))
-    banner.position.set(0, 6.9, -D / 2 + 0.3)
+    banner.position.set(0, 7.75, -D / 2 + 0.3)
     const welcome = new THREE.Mesh(new THREE.PlaneGeometry(13, 3.25),
       new THREE.MeshStandardMaterial({ map: bannerTexture('Welcome, ' + cfg.name, '♥ Love Museum ♥'), roughness: 0.7 }))
     welcome.position.set(0, 6.9, D / 2 - 0.3); welcome.rotation.y = Math.PI; scene.add(welcome)
     scene.add(banner)
+    // central collection plaque (lobby, facing entrance)
+    const plaqueGrp = new THREE.Group()
+    const plaqueFrame = new THREE.Mesh(new THREE.BoxGeometry(8.6, 5.4, 0.3), goldM)
+    plaqueGrp.add(plaqueFrame)
+    const plaque = new THREE.Mesh(new THREE.PlaneGeometry(8.1, 5.05),
+      new THREE.MeshStandardMaterial({ map: collectionPlaqueTexture(), roughness: 0.55 }))
+    plaque.position.z = 0.17; plaqueGrp.add(plaque)
+    ;[-3.4, 3.4].forEach((x) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 1.6, 10), goldM)
+      leg.position.set(x, -3.4, 0); plaqueGrp.add(leg)
+    })
+    const plaqueLight = new THREE.PointLight(0xffe2b0, 30, 16, 1.8)
+    plaqueLight.position.set(0, 5.6, 3.2); plaqueGrp.add(plaqueLight)
+    plaqueGrp.position.set(0, 4.1, 38.2)
+    scene.add(plaqueGrp)
+    colliders.push({ x: 0, z: 38.2, r: 2.6 })
+    // big screen in propose hall (cat + Will you marry me)
+    const screenGrp = new THREE.Group()
+    const screenFrame = new THREE.Mesh(new THREE.BoxGeometry(11.4, 5.9, 0.28), mat(0x2b1530, { roughness: 0.4 }))
+    screenGrp.add(screenFrame)
+    const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(10.9, 5.45),
+      new THREE.MeshBasicMaterial({ map: bigScreenTexture() }))
+    screenMesh.position.z = 0.16; screenGrp.add(screenMesh)
+    screenGrp.position.set(0, 3.85, -D / 2 + 0.32)
+    scene.add(screenGrp)
     const arch = new THREE.Group()
     ;[-2.6, 2.6].forEach((x) => {
       const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 4.6, 14), pillarM)
@@ -790,8 +948,8 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     scene.add(petals)
 
     // characters
-    const player = buildCharacter(gender)
-    const companion = buildCharacter(gender === 'male' ? 'female' : 'male')
+    const player = buildCharacter(gender, cfg.name || 'You')
+    const companion = buildCharacter(gender === 'male' ? 'female' : 'male', companionDisplayName())
     player.group.position.set(0, 0, 50)
     player.heading = Math.PI // face -z (towards the arch)
     companion.group.position.set(1.4, 0, 50.6)
@@ -836,10 +994,11 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       stage: 'walk', t: 0,
       fromP: new THREE.Vector3(), fromC: new THREE.Vector3(),
       bubbleIdx: 0, bubbleCd: 6, near: false,
-      carrying: false, roomId: 'lobby', carryHeartCd: 0,
+      carrying: false, holding: false, hugT: 0, hugHeartCd: 0, roomId: 'lobby', carryHeartCd: 0,
     }
     api.current.toggleCarry = () => {
-      if (S.stage !== 'walk') return
+      if (S.stage !== 'walk' || S.hugT > 0) return
+      if (S.holding) { S.holding = false; setHolding(false) }
       S.carrying = !S.carrying
       setCarrying(S.carrying)
       if (S.carrying) {
@@ -853,9 +1012,27 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
         setBubble('Neeche utar gayi… phir utha lena kabhi 🤭')
       }
     }
+    api.current.toggleHold = () => {
+      if (S.stage !== 'walk' || S.hugT > 0) return
+      if (S.carrying) { S.carrying = false; setCarrying(false); companion.group.rotation.x = 0 }
+      S.holding = !S.holding
+      setHolding(S.holding)
+      if (S.holding) {
+        setBubble('Haath pakad liya 🤝 Ab kahin nahi jaane dungi/dunga!')
+        fireBurst(companion.group.position.clone().add(new THREE.Vector3(0, 1.8, 0)), 14)
+      } else setBubble('Haath chhod diya… paas hi rahunga/rahungi 🥺')
+    }
+    api.current.hug = () => {
+      if (S.stage !== 'walk' || S.carrying || S.hugT > 0) return
+      if (S.holding) { S.holding = false; setHolding(false) }
+      S.hugT = 2.6; S.hugHeartCd = 0
+      setBubble('Gale lag jao 🫂 Kitna sukoon hai yahan…')
+      fireBurst(player.group.position.clone().add(new THREE.Vector3(0, 2.1, 0)), 22)
+    }
     api.current.startPropose = () => {
       if (S.stage !== 'walk') return
       if (S.carrying) { S.carrying = false; setCarrying(false); companion.group.rotation.x = 0 }
+      S.holding = false; setHolding(false); S.hugT = 0
       S.stage = 'propose'; S.t = 0
       S.fromP.copy(player.group.position)
       S.fromC.copy(companion.group.position)
@@ -865,12 +1042,20 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     }
     api.current.answerYes = () => {
       if (S.stage !== 'ask') return
-      S.stage = 'kiss'; S.t = 0
-      setStage('kiss')
-      setBubble('')
+      S.stage = 'kissask'; S.t = 0
+      setStage('kissask')
+      setKissNoCount(0); setKissNoPos(null)
+      setBubble('Yesss! 💍 Ab ek aur chhota sa sawaal…')
       ring.visible = false
       fireBurst(new THREE.Vector3(0, 2.4, -49.3), 60)
       fireBurst(new THREE.Vector3(0, 3.2, -49.3), 42)
+    }
+    api.current.kissYes = () => {
+      if (S.stage !== 'kissask') return
+      S.stage = 'kiss'; S.t = 0
+      setStage('kiss')
+      setBubble('')
+      fireBurst(new THREE.Vector3(0, 2.6, -49.3), 50)
     }
     api.current.teleport = (z) => {
       player.group.position.set(0, 0, z); player.heading = Math.PI
@@ -882,6 +1067,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       S.stage = 'walk'; S.t = 0
       ring.visible = false
       S.carrying = false; setCarrying(false); companion.group.rotation.x = 0
+      S.holding = false; setHolding(false); S.hugT = 0
       player.group.position.set(0, 0, -40)
       player.heading = Math.PI
       companion.group.position.set(1.4, 0, -39.4)
@@ -914,7 +1100,17 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       const C = companion.group.position
       let pSpeed = 0, cSpeed = 0
 
-      if (S.stage === 'walk') {
+      if (S.stage === 'walk' && S.hugT > 0) {
+        S.hugT -= dt
+        const fx = Math.sin(player.heading), fz = Math.cos(player.heading)
+        const tx = P.x + fx * 0.72, tz = P.z + fz * 0.72
+        C.x += (tx - C.x) * (1 - Math.exp(-dt * 6))
+        C.z += (tz - C.z) * (1 - Math.exp(-dt * 6))
+        companion.heading = lerpAngle(companion.heading, player.heading + Math.PI, 1 - Math.exp(-dt * 6))
+        S.hugHeartCd -= dt
+        if (S.hugHeartCd <= 0) { S.hugHeartCd = 0.7; fireBurst(new THREE.Vector3(P.x, 2.2, P.z), 6) }
+        if (S.hugT <= 0) setBubble('Bas, ab haath pakad ke chalte hain 🤝')
+      } else if (S.stage === 'walk') {
         const fwdIn = input.current.fwd +
           ((keys.w || keys.arrowup) ? 1 : 0) - ((keys.s || keys.arrowdown) ? 1 : 0)
         const turnIn = input.current.turn +
@@ -964,8 +1160,10 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
         } else {
         // companion follows at player's right side, looking at pictures
         const sideX = Math.cos(player.heading), sideZ = -Math.sin(player.heading)
-        tmp.set(P.x + sideX * 1.35 - Math.sin(player.heading) * 0.5, 0,
-          P.z + sideZ * 1.35 - Math.cos(player.heading) * 0.5)
+        const sideDist = S.holding ? 0.92 : 1.35
+        const backDist = S.holding ? 0 : 0.5
+        tmp.set(P.x + sideX * sideDist - Math.sin(player.heading) * backDist, 0,
+          P.z + sideZ * sideDist - Math.cos(player.heading) * backDist)
         const dist = Math.hypot(tmp.x - C.x, tmp.z - C.z)
         if (dist > 14) { C.x = tmp.x; C.z = tmp.z } // door par atke to catch-up
         else if (dist > 0.3) {
@@ -974,6 +1172,8 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
           companion.heading = lerpAngle(companion.heading, ang, 1 - Math.exp(-dt * 7))
           C.x += Math.sin(ang) * cSpeed * dt
           C.z += Math.cos(ang) * cSpeed * dt
+        } else if (S.holding) {
+          companion.heading = lerpAngle(companion.heading, player.heading, 1 - Math.exp(-dt * 5))
         } else {
           // idle: gaze at nearest framed picture
           let best = null, bd = 1e9
@@ -1004,7 +1204,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
             S.bubbleCd = 7
           } else S.bubbleCd = 1.5
         }
-      } else if (S.stage === 'propose' || S.stage === 'ask' || S.stage === 'kiss' || S.stage === 'done') {
+      } else if (S.stage === 'propose' || S.stage === 'ask' || S.stage === 'kissask' || S.stage === 'kiss' || S.stage === 'done') {
         S.t += Math.min(rawDt, 0.25) // sequence runs in real time even on slow GPUs
         const ease = (v) => 1 - Math.pow(1 - THREE.MathUtils.clamp(v, 0, 1), 3)
         if (S.stage === 'propose') {
@@ -1039,6 +1239,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
             // kneel + ring done — ab Yes/No wala sawaal, Yes tak yahin ruko
             S.stage = 'ask'; S.t = 0
             setStage('ask')
+            setBubble('please say yes 🥺💍')
           }
         } else if (S.stage === 'ask') {
           // ghutno par baithe raho, ring chamakti rahe, saathi khushi se uchhle
@@ -1049,10 +1250,21 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
           ring.rotation.y = t * 1.6
           ring.scale.setScalar(1.25)
           if (Math.random() < dt * 0.7) fireBurst(new THREE.Vector3(0, 2.4, -49.3), 6)
+        } else if (S.stage === 'kissask') {
+          // khade hokar ek dusre ko dekho, kiss prompt ka intezaar
+          const k = ease(S.t / 0.8)
+          P.set(-0.85 + k * 0.25, 0.28 - (1 - k) * 0.52, -49.3)
+          C.set(0.85 - k * 0.25, 0.28 + Math.abs(Math.sin(t * 3.4)) * 0.05, -49.3)
+          player.legL.rotation.x *= 0.88; player.legR.rotation.x *= 0.88
+          player.armR.rotation.x = -0.7; player.armL.rotation.x = -0.7
+          companion.armL.rotation.x = -0.7; companion.armR.rotation.x = -0.7
+          player.head.rotation.z = 0.16 * k
+          companion.head.rotation.z = -0.16 * k
+          if (Math.random() < dt * 1.2) fireBurst(new THREE.Vector3(0, 2.5, -49.3), 6)
         } else if (S.stage === 'kiss') {
           const k = ease(S.t / 1.0)
-          P.set(-0.85 + k * 0.5, 0.28 - (1 - k) * 0.52 + Math.sin(Math.min(S.t, 1) * Math.PI) * 0.05, -49.3)
-          C.set(0.85 - k * 0.5, 0.28, -49.3)
+          P.set(-0.6 + k * 0.28, 0.28 + Math.sin(Math.min(S.t, 1) * Math.PI) * 0.05, -49.3)
+          C.set(0.6 - k * 0.28, 0.28, -49.3)
           player.legL.rotation.x *= 0.9; player.legR.rotation.x *= 0.9
           player.armR.rotation.x = -0.9 * k; player.armL.rotation.x = -0.9 * k
           companion.armL.rotation.x = -2.5 + k * 1.6
@@ -1089,9 +1301,25 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
           companion.legR.rotation.x = -1.15 - Math.sin(t * 3.2) * 0.28
           companion.armL.rotation.x = -1.7; companion.armR.rotation.x = -1.7
           companion.head.rotation.z = Math.sin(t * 1.8) * 0.09
+        } else if (S.hugT > 0) {
+          companion.group.rotation.x = 0
+          // dono ki baahein ek dusre ke gird
+          player.armL.rotation.x = -1.15; player.armR.rotation.x = -1.15
+          player.armL.rotation.z = 0.55; player.armR.rotation.z = -0.55
+          companion.armL.rotation.x = -1.15; companion.armR.rotation.x = -1.15
+          companion.armL.rotation.z = 0.55; companion.armR.rotation.z = -0.55
+          player.head.rotation.z = 0.22; companion.head.rotation.z = -0.22
+          companion.group.position.y = Math.sin(t * 2) * 0.02
         } else {
           companion.group.rotation.x = 0
           animateWalk(companion, cSpeed, dt, t + 2)
+          if (S.holding) {
+            // andar wali baahein beech me milti hain — haath pakda hua
+            player.armL.rotation.x = -0.55; player.armL.rotation.z = 0.85
+            companion.armR.rotation.x = -0.55; companion.armR.rotation.z = -0.85
+          } else {
+            player.armL.rotation.z = -0.16; companion.armR.rotation.z = 0.16
+          }
         }
       }
       player.group.rotation.y = player.heading
@@ -1186,8 +1414,8 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
           {room.label}
         </motion.div>
         <div className="museum-canvas" ref={mountRef} />
-        {bubble && (stage === 'walk' || stage === 'ask') && (
-          <motion.div key={bubble} className={'museum-bubble' + (stage === 'ask' ? ' ask' : '')}
+        {bubble && (stage === 'walk' || stage === 'ask' || stage === 'kissask') && (
+          <motion.div key={bubble} className={'museum-bubble' + (stage === 'ask' || stage === 'kissask' ? ' ask' : '')}
             initial={{ opacity: 0, y: -8, scale: 0.92 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
             <b>{companionName}:</b> {bubble}
           </motion.div>
@@ -1227,6 +1455,38 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
             </button>
           </div>
         )}
+        {stage === 'kissask' && (
+          <div className="marry-overlay">
+            <motion.div className="marry-card glass" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}>
+              <div style={{ fontSize: '2rem' }}>💋</div>
+              <div className="marry-q">{companionName} wants to kiss you</div>
+              <div className="marry-sub">Bas ek chhoti si haan… 🥺</div>
+            </motion.div>
+            <button className="btn marry-yes" data-testid="kiss-yes"
+              style={{ transform: 'translateX(-50%) scale(' + Math.min(1.5, 1 + kissNoCount * 0.14) + ')' }}
+              onClick={() => api.current.kissYes && api.current.kissYes()}>
+              Yes 💋
+            </button>
+            <button className="btn marry-no" data-testid="kiss-no"
+              style={kissNoPos
+                ? { left: kissNoPos.left + '%', top: kissNoPos.top + '%', transform: 'scale(' + Math.max(0.5, 1 - kissNoCount * 0.16) + ')', opacity: Math.max(0.6, 1 - kissNoCount * 0.12) }
+                : undefined}
+              onClick={() => {
+                if (kissNoCount >= 3) { api.current.kissYes && api.current.kissYes(); return }
+                const n = kissNoCount + 1
+                setKissNoCount(n)
+                setKissNoPos({ left: 4 + Math.random() * 62, top: 36 + Math.random() * 44 })
+                setBubble(['Arey, Not now kyun? 🥺', 'Button bhaag raha hai, matlab Yes! 😄', 'Ab to Yes hi bacha hai 💋'][Math.min(n - 1, 2)])
+              }}>
+              {kissNoCount >= 3 ? 'Yes 💋' : ['Not now', 'Pakka? 🥺', 'Soch lo…', 'no'][kissNoCount]}
+            </button>
+          </div>
+        )}
+        {(stage === 'kiss' || stage === 'done') && (
+          <motion.div className="museum-overlay-text forever" initial={{ opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }}>
+            forever starts now ❤️ {companionName}
+          </motion.div>
+        )}
         {stage === 'kiss' && (
           <motion.div className="museum-overlay-text kiss" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }}>
             💋💖
@@ -1259,6 +1519,14 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
               <button className="pad-btn" aria-label="Right ghumo" {...hold('turn', -1)}>▶</button>
             </div>
             <div className="museum-actions">
+              <button className="btn carry-btn"
+                onClick={() => api.current.toggleHold && api.current.toggleHold()}>
+                {holding ? 'Haath chhodo 🤝' : 'Haath pakdo 🤝'}
+              </button>
+              <button className="btn carry-btn"
+                onClick={() => api.current.hug && api.current.hug()}>
+                Gale lagao 🫂
+              </button>
               <button className="btn carry-btn"
                 onClick={() => api.current.toggleCarry && api.current.toggleCarry()}>
                 {carrying ? 'Neeche utaro 🤲' : 'God me uthao 🤗'}

@@ -236,6 +236,13 @@ button:focus-visible, input:focus-visible { outline:3px solid #b57edc; outline-o
   font-family:'Cormorant Garamond',serif; font-style:italic; font-weight:600; color:#fff;
   font-size:clamp(1.9rem,7vw,3.2rem); text-shadow:0 4px 24px rgba(180,30,100,.85), 0 0 44px rgba(255,92,158,.8); }
 .museum-overlay-text.kiss { font-size:clamp(3rem,12vw,5rem); }
+.museum-overlay-text.forever { top:9%; font-size:clamp(1.5rem,6vw,2.4rem); z-index:8; }
+.museum-actions { gap:.38rem; }
+.museum-actions .btn { font-size:.9rem; padding:.62rem 1rem; }
+@media (max-height:780px) {
+  .museum-actions .btn { font-size:.82rem; padding:.5rem .85rem; }
+  .museum-char { font-size:.72rem; padding:.34rem .7rem; }
+}
 .marry-overlay { position:absolute; inset:0; z-index:9; overflow:hidden; pointer-events:none; }
 .marry-card { position:absolute; top:13%; left:4%; right:4%; max-width:30rem; margin:0 auto;
   padding:1rem 1.1rem 1.1rem; text-align:center; box-sizing:border-box;
