@@ -35,6 +35,8 @@ let noiseNode = null
 let step = 0
 let nextTime = 0
 let currentPreset = null
+let uploadAudio = null
+let uploadFade = null
 
 const freq = (midi) => 440 * Math.pow(2, (midi - 69) / 12)
 
@@ -137,10 +139,55 @@ function publishState() {
   if (typeof window !== 'undefined') {
     window.__babuMusic = {
       preset: currentPreset,
-      playing: !!timer,
+      playing: !!timer || !!(uploadAudio && !uploadAudio.paused),
       ctxState: ctx ? ctx.state : 'none',
     }
   }
+}
+
+function stopUpload() {
+  if (uploadFade) { clearInterval(uploadFade); uploadFade = null }
+  if (uploadAudio) {
+    try { uploadAudio.pause(); uploadAudio.removeAttribute('src'); uploadAudio.load() } catch { /* ignore */ }
+    uploadAudio = null
+  }
+}
+
+// Creator-uploaded music file (data URL). Loops at gentle volume with a
+// fade-in. If it cannot play, falls back to the chosen synth preset.
+export function startUploadMusic(dataUrl, fallbackPreset = 'piano') {
+  if (!dataUrl) return startMusic(fallbackPreset)
+  if (uploadAudio && currentPreset === 'upload' && !uploadAudio.paused) {
+    publishState()
+    return true
+  }
+  stopMusic()
+  currentPreset = 'upload'
+  const audio = new Audio(dataUrl)
+  audio.loop = true
+  audio.preload = 'auto'
+  audio.volume = 0
+  uploadAudio = audio
+  let fellBack = false
+  const fallback = () => {
+    if (fellBack) return
+    fellBack = true
+    stopUpload()
+    if (fallbackPreset && fallbackPreset !== 'none') startMusic(fallbackPreset)
+    else { currentPreset = 'none'; publishState() }
+  }
+  audio.addEventListener('error', fallback)
+  audio.play().then(() => {
+    let v = 0
+    uploadFade = setInterval(() => {
+      v = Math.min(0.7, v + 0.05)
+      audio.volume = v
+      if (v >= 0.7) { clearInterval(uploadFade); uploadFade = null }
+    }, 120)
+    publishState()
+  }).catch(fallback)
+  publishState()
+  return true
 }
 
 export function startMusic(preset) {
@@ -180,6 +227,7 @@ export function startMusic(preset) {
 }
 
 export function stopMusic() {
+  stopUpload()
   if (timer) { clearInterval(timer); timer = null }
   if (noiseNode) { try { noiseNode.stop() } catch { /* already stopped */ } noiseNode = null }
   if (ctx && master) {
@@ -191,5 +239,5 @@ export function stopMusic() {
 }
 
 export function isMusicPlaying() {
-  return !!timer
+  return !!timer || !!(uploadAudio && !uploadAudio.paused)
 }

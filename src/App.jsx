@@ -4,7 +4,7 @@ import { Heart as HeartIcon } from 'lucide-react'
 import cfg, { applyDesign } from './config'
 import { parseRoute, apiUrl, createLink } from './routing'
 import { Creator } from './creator'
-import { startMusic } from './automusic'
+import { startMusic, startUploadMusic } from './automusic'
 import { Fliers, Starfield, TapHearts } from './decor'
 import { Gate, Hero, Gallery, Letters, Reasons, Gift, Countdown, Final, Floaters } from './components'
 // lazy: three.js only loads when the museum step opens
@@ -62,7 +62,7 @@ export default function App() {
   // tap or special-key submit) and let it play through the whole journey.
   useEffect(() => {
     if (route.mode !== 'recipient' || designState !== 'ready') return
-    const start = () => startMusic(cfg.musicPreset)
+    const start = () => (cfg.musicFile ? startUploadMusic(cfg.musicFile, cfg.musicPreset) : startMusic(cfg.musicPreset))
     window.addEventListener('pointerdown', start, { once: true })
     window.addEventListener('keydown', start, { once: true })
     return () => {
@@ -118,7 +118,7 @@ export default function App() {
   return (
     <>
       <AnimatePresence>{!unlocked && (
-        <Gate key="gate" onUnlock={() => { startMusic(cfg.musicPreset); setUnlocked(true) }}
+        <Gate key="gate" onUnlock={() => { if (cfg.musicFile) startUploadMusic(cfg.musicFile, cfg.musicPreset); else startMusic(cfg.musicPreset); setUnlocked(true) }}
           createHref={route.mode === 'home' ? createLink(route.basePath) : null} />
       )}</AnimatePresence>
       {unlocked && (

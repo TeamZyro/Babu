@@ -24,6 +24,8 @@ const config = {
   // Background music preset chosen by the creator; autoplays on the
   // recipient's first tap/key submit. One of: piano, musicbox, violin, lofi, none.
   musicPreset: 'piano',
+  musicFile: '', // creator-uploaded audio data URL; overrides preset
+  musicName: '',
 
   // ISO format, e.g. '2027-01-20T18:30:00'. Empty = no date shown.
   meetingDate: '',
@@ -101,6 +103,10 @@ export function applyDesign(design) {
       ['piano', 'musicbox', 'violin', 'lofi', 'none'].includes(design.music)) {
     config.musicPreset = design.music
   }
+  if (typeof design.musicFile === 'string' && design.musicFile.startsWith('data:audio/')) {
+    config.musicFile = design.musicFile
+  }
+  if (typeof design.musicName === 'string') config.musicName = design.musicName.slice(0, 120)
   if (typeof design.meetingDate === 'string') config.meetingDate = design.meetingDate
   if (typeof design.finalMessage === 'string' && design.finalMessage.trim()) {
     config.finalMessage = design.finalMessage

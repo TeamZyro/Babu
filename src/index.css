@@ -281,3 +281,7 @@ button:focus-visible, input:focus-visible { outline:3px solid #b57edc; outline-o
 .music-card small { display:block; margin-top:.15rem; opacity:.75; font-size:.8rem; line-height:1.35; }
 .music-card.selected { border-color:#e0629c; background:rgba(255,214,232,.75);
   box-shadow:0 4px 14px rgba(224,98,156,.35); }
+
+.music-upload { display:flex; flex-direction:column; gap:.45rem; align-items:flex-start; margin:.2rem 0 .6rem; }
+.music-file-row { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; }
+.music-file-name { font-weight:700; word-break:break-all; }

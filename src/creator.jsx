@@ -4,10 +4,11 @@ import cfg from './config'
 import { apiUrl, shareLink } from './routing'
 import { Floaters } from './components'
 import { Fliers, Starfield } from './decor'
-import { MUSIC_PRESETS, startMusic, stopMusic } from './automusic'
+import { MUSIC_PRESETS, startMusic, startUploadMusic, stopMusic } from './automusic'
 
 const MAX_PHOTOS = 6
 const MAX_LETTERS = 10
+const MAX_MUSIC_BYTES = 3 * 1024 * 1024 // 3 MB
 
 // Resize/compress an uploaded photo in the browser so the design stays
 // small enough for MongoDB: max ~900px on the long side, JPEG.
@@ -54,6 +55,8 @@ export function Creator({ basePath }) {
   const [meetingDate, setMeetingDate] = useState('')
   const [finalMessage, setFinalMessage] = useState(cfg.finalMessage)
   const [music, setMusic] = useState('piano')
+  const [musicFile, setMusicFile] = useState('') // data URL
+  const [musicName, setMusicName] = useState('')
   const [previewing, setPreviewing] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -61,20 +64,49 @@ export function Creator({ basePath }) {
   const [result, setResult] = useState(null) // { link, storage }
   const [copied, setCopied] = useState(false)
   const fileRef = useRef(null)
+  const musicRef = useRef(null)
   const resultRef = useRef(null)
 
   useEffect(() => () => stopMusic(), [])
 
   const togglePreview = () => {
     if (previewing) { stopMusic(); setPreviewing(false) }
+    else if (musicFile) { startUploadMusic(musicFile, music); setPreviewing(true) }
     else if (music !== 'none') { startMusic(music); setPreviewing(true) }
   }
   const pickMusic = (id) => {
     setMusic(id)
-    if (previewing) {
+    if (previewing && !musicFile) {
       if (id === 'none') { stopMusic(); setPreviewing(false) }
       else startMusic(id)
     }
+  }
+
+  const addMusicFile = (file) => {
+    setError('')
+    if (!file) return
+    if (!file.type.startsWith('audio/')) {
+      setError('Music file choose karo — MP3, M4A, OGG ya WAV chalegi.')
+      return
+    }
+    if (file.size > MAX_MUSIC_BYTES) {
+      setError(`Music file bahut badi hai (${(file.size / 1024 / 1024).toFixed(1)} MB) — 3 MB tak ki chhoti file lagao, MP3 best rahegi.`)
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => {
+      stopMusic(); setPreviewing(false)
+      setMusicFile(String(reader.result || ''))
+      setMusicName(file.name.slice(0, 120))
+    }
+    reader.onerror = () => setError('Music file padh nahi paya. Dusri file try karo.')
+    reader.readAsDataURL(file)
+    if (musicRef.current) musicRef.current.value = ''
+  }
+
+  const removeMusicFile = () => {
+    stopMusic(); setPreviewing(false)
+    setMusicFile(''); setMusicName('')
   }
 
   const reasons = useMemo(
@@ -134,6 +166,8 @@ export function Creator({ basePath }) {
       reasons,
       meetingDate: meetingDate ? new Date(meetingDate).toISOString() : '',
       music,
+      musicFile,
+      musicName,
       finalMessage: finalMessage.trim(),
     }
     stopMusic(); setPreviewing(false)
@@ -296,7 +330,29 @@ export function Creator({ basePath }) {
               </button>
             ))}
           </div>
-          {music !== 'none' && (
+          <div className="music-upload">
+            <input ref={musicRef} type="file" accept="audio/*" hidden
+              onChange={(e) => addMusicFile(e.target.files?.[0])} />
+            {!musicFile ? (
+              <button type="button" className="btn btn-ghost small-btn"
+                onClick={() => musicRef.current?.click()}>
+                📁 Apni gallery se music lagao
+              </button>
+            ) : (
+              <div className="music-file-row">
+                <span className="music-file-name">🎧 {musicName}</span>
+                <button type="button" className="btn btn-ghost small-btn" onClick={removeMusicFile}>
+                  <Trash2 size={14} /> Hatao
+                </button>
+              </div>
+            )}
+            <small>
+              {musicFile
+                ? 'Tumhari gallery wala music hi bajega — upar wale preset ki jagah yahi chalega.'
+                : 'Device se apna gaana bhi laga sakte ho (3 MB tak, MP3 best). Laga diya to preset ki jagah wahi bajega.'}
+            </small>
+          </div>
+          {(musicFile || music !== 'none') && (
             <button type="button" className="btn btn-ghost small-btn" onClick={togglePreview}>
               {previewing ? '⏹ Preview band karo' : '▶ Sun kar dekho'}
             </button>

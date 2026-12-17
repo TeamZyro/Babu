@@ -107,6 +107,17 @@ const str = (v, max, field) => {
   return v
 }
 
+function validateMusicFile(value) {
+  if (value === undefined || value === null || value === '') return ''
+  if (typeof value !== 'string' || value.length > 4200000) {
+    throw new ApiError(400, 'Music file bahut badi hai — 3 MB tak ki chhoti MP3 file lagao.')
+  }
+  if (!/^data:audio\/(mpeg|mp3|mp4|x-m4a|ogg|wav|webm);base64,[A-Za-z0-9+/=]+$/.test(value)) {
+    throw new ApiError(400, 'Music file ka format sahi nahi hai — MP3, M4A, OGG ya WAV lagao.')
+  }
+  return value
+}
+
 function cleanDesign(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new ApiError(400, 'Design nahi mila.')
@@ -164,6 +175,8 @@ function cleanDesign(raw) {
     reasons,
     meetingDate,
     music: ['piano', 'musicbox', 'violin', 'lofi', 'none'].includes(raw.music) ? raw.music : 'piano',
+    musicFile: validateMusicFile(raw.musicFile),
+    musicName: str(raw.musicName, 120, 'Music ka naam'),
     finalMessage: str(raw.finalMessage, 2000, 'Aakhri message'),
   }
   if (raw.surprise && typeof raw.surprise === 'object') {
@@ -211,7 +224,7 @@ function readBody(req) {
       chunks.push(chunk)
     })
     req.on('end', () => {
-      if (tooBig) reject(new ApiError(413, 'Design bahut bada hai — photos kam ya chhoti karo.'))
+      if (tooBig) reject(new ApiError(413, 'Design bahut bada hai — photos ya music file chhoti karo (music 3 MB tak, photos kam rakho).'))
       else resolve(Buffer.concat(chunks).toString('utf8'))
     })
     req.on('error', reject)
