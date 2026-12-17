@@ -179,7 +179,15 @@ button:focus-visible, input:focus-visible { outline:3px solid #b57edc; outline-o
   height:100vh; height:100svh;
   margin:0; padding:0; overflow:hidden; background:#2a1430; box-sizing:border-box; }
 .museum-wrap { position:absolute; inset:0; overflow:hidden; background:#3a1f38; }
-.museum-canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
+.museum-canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; }
+.museum-canvas:active { cursor:grabbing; }
+.museum-cam-hint { position:absolute; left:50%; transform:translateX(-50%);
+  bottom:calc(max(.6rem, env(safe-area-inset-bottom)) + 7.6rem); z-index:5;
+  max-width:88vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  background:rgba(60,20,45,.62); color:#ffe4ef; border:1.5px solid rgba(255,255,255,.55);
+  border-radius:999px; padding:.42rem 1rem; font-size:.85rem; font-weight:800;
+  backdrop-filter:blur(6px); pointer-events:none; animation:camHintPulse 1.6s ease-in-out infinite; }
+@keyframes camHintPulse { 50% { transform:translateX(-50%) scale(1.06); } }
 .museum-canvas canvas { display:block; }
 .museum-exit { position:absolute; top:max(.6rem, env(safe-area-inset-top)); left:max(.6rem, env(safe-area-inset-left)); z-index:9;
   width:2.6rem; height:2.6rem; border-radius:50%; border:2px solid rgba(255,255,255,.85);

@@ -374,13 +374,14 @@ function buildCharacter(gender, name = '') {
     })
   }
   g.add(head)
-  if (name) g.add(nameLabel(name, female ? '#e7548f' : '#2f7f8f'))
+  const label = name ? nameLabel(name, female ? '#e7548f' : '#2f7f8f') : null
+  if (label) g.add(label)
 
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.46, 20),
     new THREE.MeshBasicMaterial({ color: 0x5b2a4a, transparent: true, opacity: 0.22, depthWrite: false }))
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.02; g.add(shadow)
 
-  return { group: g, head, armL, armR, legL, legR, phase: Math.random() * 6, heading: 0 }
+  return { group: g, head, armL, armR, legL, legR, shadow, label, phase: Math.random() * 6, heading: 0 }
 }
 
 function animateWalk(ch, speed, dt, t) {
@@ -486,6 +487,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
   const [holding, setHolding] = useState(false)
   const [kissNoCount, setKissNoCount] = useState(0)
   const [kissNoPos, setKissNoPos] = useState(null)
+  const [camHint, setCamHint] = useState(true)
   const companionName = companionDisplayName()
 
   useEffect(() => {
@@ -955,6 +957,11 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     companion.group.position.set(1.4, 0, 50.6)
     companion.heading = Math.PI
     scene.add(player.group, companion.group)
+    // chhota dil jo pakde hue haathon ke beech chamakta hai
+    const joinedHeart = new THREE.Mesh(heartGeometry(0.34),
+      mat(0xff5c9e, { emissive: 0xd6336c, emissiveIntensity: 0.9, transparent: true, opacity: 0.95 }))
+    joinedHeart.visible = false
+    scene.add(joinedHeart)
 
     // ring (hidden until propose)
     const ring = new THREE.Group()
@@ -995,6 +1002,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       fromP: new THREE.Vector3(), fromC: new THREE.Vector3(),
       bubbleIdx: 0, bubbleCd: 6, near: false,
       carrying: false, holding: false, hugT: 0, hugHeartCd: 0, roomId: 'lobby', carryHeartCd: 0,
+      camYaw: 0, camPitch: 0.52, camYawT: 0, camPitchT: 0.52, dragging: false,
     }
     api.current.toggleCarry = () => {
       if (S.stage !== 'walk' || S.hugT > 0) return
@@ -1008,13 +1016,13 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
         companion.group.position.set(
           player.group.position.x + Math.cos(player.heading) * 1.4, 0,
           player.group.position.z - Math.sin(player.heading) * 1.4)
-        companion.group.rotation.x = 0
+        companion.group.rotation.set(0, companion.heading, 0); companion.shadow.visible = true; if (companion.label) companion.label.visible = true
         setBubble('Neeche utar gayi… phir utha lena kabhi 🤭')
       }
     }
     api.current.toggleHold = () => {
       if (S.stage !== 'walk' || S.hugT > 0) return
-      if (S.carrying) { S.carrying = false; setCarrying(false); companion.group.rotation.x = 0 }
+      if (S.carrying) { S.carrying = false; setCarrying(false); companion.group.rotation.set(0, companion.heading, 0); companion.shadow.visible = true; if (companion.label) companion.label.visible = true }
       S.holding = !S.holding
       setHolding(S.holding)
       if (S.holding) {
@@ -1031,7 +1039,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     }
     api.current.startPropose = () => {
       if (S.stage !== 'walk') return
-      if (S.carrying) { S.carrying = false; setCarrying(false); companion.group.rotation.x = 0 }
+      if (S.carrying) { S.carrying = false; setCarrying(false); companion.group.rotation.set(0, companion.heading, 0); companion.shadow.visible = true; if (companion.label) companion.label.visible = true }
       S.holding = false; setHolding(false); S.hugT = 0
       S.stage = 'propose'; S.t = 0
       S.fromP.copy(player.group.position)
@@ -1060,13 +1068,19 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     api.current.teleport = (z) => {
       player.group.position.set(0, 0, z); player.heading = Math.PI
       companion.group.position.set(1.4, 0, z + 0.6)
-      camPos.set(0, 4.7, z + 8.2)
+      S.camYaw = S.camYawT = 0; S.camPitch = S.camPitchT = 0.52
+      camPos.set(0, 5.9, z + 7.3)
     }
+    api.current.cameraState = () => ({
+      yaw: S.camYaw, pitch: S.camPitch,
+      px: player.group.position.x, pz: player.group.position.z,
+      heading: player.heading, carrying: S.carrying, holding: S.holding,
+    })
     window.__babuMuseum = api.current
     api.current.reset = () => {
       S.stage = 'walk'; S.t = 0
       ring.visible = false
-      S.carrying = false; setCarrying(false); companion.group.rotation.x = 0
+      S.carrying = false; setCarrying(false); companion.group.rotation.set(0, companion.heading, 0); companion.shadow.visible = true; if (companion.label) companion.label.visible = true
       S.holding = false; setHolding(false); S.hugT = 0
       player.group.position.set(0, 0, -40)
       player.heading = Math.PI
@@ -1086,8 +1100,31 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     window.addEventListener('keydown', kd)
     window.addEventListener('keyup', ku)
 
+    // touch/mouse drag = camera orbit (character nahi hilta)
+    const cvs = renderer.domElement
+    let dragId = null, lastX = 0, lastY = 0
+    const onDown = (e) => {
+      if (S.stage !== 'walk') return
+      dragId = e.pointerId; lastX = e.clientX; lastY = e.clientY
+      S.dragging = true
+      cvs.setPointerCapture && cvs.setPointerCapture(e.pointerId)
+      setCamHint(false)
+    }
+    const onMove = (e) => {
+      if (dragId !== e.pointerId || S.stage !== 'walk') return
+      const dx = e.clientX - lastX, dy = e.clientY - lastY
+      lastX = e.clientX; lastY = e.clientY
+      S.camYawT -= dx * 0.0052
+      S.camPitchT = THREE.MathUtils.clamp(S.camPitchT + dy * 0.0042, -0.16, 1.05)
+    }
+    const onUp = (e) => { if (dragId === e.pointerId) { dragId = null; S.dragging = false } }
+    cvs.addEventListener('pointerdown', onDown)
+    cvs.addEventListener('pointermove', onMove)
+    cvs.addEventListener('pointerup', onUp)
+    cvs.addEventListener('pointercancel', onUp)
+
     const clock = new THREE.Clock()
-    const camPos = new THREE.Vector3(0, 5.5, 58)
+    const camPos = new THREE.Vector3(0, 5.9, 57.3)
     let raf = 0
     const tmp = new THREE.Vector3()
 
@@ -1115,13 +1152,16 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
           ((keys.w || keys.arrowup) ? 1 : 0) - ((keys.s || keys.arrowdown) ? 1 : 0)
         const turnIn = input.current.turn +
           ((keys.a || keys.arrowleft) ? 1 : 0) - ((keys.d || keys.arrowright) ? 1 : 0)
-        player.heading += THREE.MathUtils.clamp(turnIn, -1, 1) * 2.3 * dt
+        // left/right = camera ghumao; aage = jidhar camera dekh raha hai udhar chalo
+        S.camYawT += THREE.MathUtils.clamp(turnIn, -1, 1) * 1.9 * dt
         const mv = THREE.MathUtils.clamp(fwdIn, -1, 1)
         const prevZ = P.z
         if (mv !== 0) {
+          const moveHeading = S.camYaw + Math.PI + (mv < 0 ? Math.PI : 0)
+          player.heading = lerpAngle(player.heading, moveHeading, 1 - Math.exp(-dt * 7))
           pSpeed = Math.abs(mv) * 5.4
-          P.x += Math.sin(player.heading) * mv * 5.4 * dt
-          P.z += Math.cos(player.heading) * mv * 5.4 * dt
+          P.x += Math.sin(S.camYaw + Math.PI) * mv * 5.4 * dt
+          P.z += Math.cos(S.camYaw + Math.PI) * mv * 5.4 * dt
         }
         P.x = THREE.MathUtils.clamp(P.x, -W / 2 + 1.6, W / 2 - 1.6)
         P.z = THREE.MathUtils.clamp(P.z, -D / 2 + 2.2, D / 2 - 1.8)
@@ -1146,11 +1186,12 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
           }
         }
         if (S.carrying) {
-          // godi me: companion player ke saamne, baahon me
+          // godi me (bridal carry): saathi player ki baahon me leta hua, shareer aada
           const fx = Math.sin(player.heading), fz = Math.cos(player.heading)
-          C.x = P.x + fx * 0.78
-          C.z = P.z + fz * 0.78
-          companion.heading = player.heading
+          const sx = Math.cos(player.heading), sz = -Math.sin(player.heading)
+          C.x = P.x + fx * 0.58 + sx * 0.42
+          C.z = P.z + fz * 0.58 + sz * 0.42
+          companion.heading = player.heading + Math.PI / 2
           cSpeed = 0
           S.carryHeartCd -= dt
           if (S.carryHeartCd <= 0) {
@@ -1160,7 +1201,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
         } else {
         // companion follows at player's right side, looking at pictures
         const sideX = Math.cos(player.heading), sideZ = -Math.sin(player.heading)
-        const sideDist = S.holding ? 0.92 : 1.35
+        const sideDist = S.holding ? 0.84 : 1.35
         const backDist = S.holding ? 0 : 0.5
         tmp.set(P.x + sideX * sideDist - Math.sin(player.heading) * backDist, 0,
           P.z + sideZ * sideDist - Math.cos(player.heading) * backDist)
@@ -1293,16 +1334,26 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       if (S.stage === 'walk') {
         animateWalk(player, pSpeed, dt, t)
         if (S.carrying) {
-          // player ki baahein aage (uthaye hue), companion godi pose me
-          player.armL.rotation.x = -1.25; player.armR.rotation.x = -1.25
-          companion.group.position.y = 0.58 + Math.sin(t * 2.2) * 0.04
-          companion.group.rotation.x = -0.22
-          companion.legL.rotation.x = -1.15 + Math.sin(t * 3.2) * 0.28
-          companion.legR.rotation.x = -1.15 - Math.sin(t * 3.2) * 0.28
-          companion.armL.rotation.x = -1.7; companion.armR.rotation.x = -1.7
-          companion.head.rotation.z = Math.sin(t * 1.8) * 0.09
+          // BRIDAL CARRY: player ki baahein neeche sahara deti hain (peeth + ghutne)
+          player.armL.rotation.x = -1.18; player.armL.rotation.z = -0.3
+          player.armR.rotation.x = -1.18; player.armR.rotation.z = 0.3
+          player.head.rotation.x = 0.18 // saathi ki taraf pyaar se dekho
+          // saathi leta hua: shareer ~80deg peeche jhuka, sir player ke kandhe paas,
+          // taangein ek taraf seedhi latki hui, ek baanh gale ke gird
+          companion.group.rotation.order = 'YXZ'
+          companion.group.rotation.x = -1.32
+          companion.group.position.y = 1.02 + Math.sin(t * 2.4) * 0.045 + (pSpeed > 0.2 ? Math.abs(Math.cos(player.phase)) * 0.05 : 0)
+          companion.shadow.visible = false
+          if (companion.label) companion.label.visible = false
+          companion.legL.rotation.x = 0.55 + Math.sin(t * 3.0) * 0.16
+          companion.legR.rotation.x = 0.72 - Math.sin(t * 3.0) * 0.16
+          companion.legL.rotation.z = 0.06; companion.legR.rotation.z = -0.06
+          companion.armL.rotation.x = -2.75; companion.armL.rotation.z = -0.5 // gale ke gird
+          companion.armR.rotation.x = -0.55; companion.armR.rotation.z = 0.85 // seene par rakha haath
+          companion.head.rotation.x = 0.55 // sir uthakar player ko dekho
+          companion.head.rotation.z = Math.sin(t * 1.8) * 0.08
         } else if (S.hugT > 0) {
-          companion.group.rotation.x = 0
+          companion.group.rotation.set(0, companion.heading, 0); companion.shadow.visible = true; if (companion.label) companion.label.visible = true
           // dono ki baahein ek dusre ke gird
           player.armL.rotation.x = -1.15; player.armR.rotation.x = -1.15
           player.armL.rotation.z = 0.55; player.armR.rotation.z = -0.55
@@ -1311,19 +1362,33 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
           player.head.rotation.z = 0.22; companion.head.rotation.z = -0.22
           companion.group.position.y = Math.sin(t * 2) * 0.02
         } else {
-          companion.group.rotation.x = 0
+          companion.group.rotation.set(0, companion.heading, 0); companion.shadow.visible = true; if (companion.label) companion.label.visible = true
           animateWalk(companion, cSpeed, dt, t + 2)
           if (S.holding) {
-            // andar wali baahein beech me milti hain — haath pakda hua
-            player.armL.rotation.x = -0.55; player.armL.rotation.z = 0.85
-            companion.armR.rotation.x = -0.55; companion.armR.rotation.z = -0.85
+            // HAATH PAKDA: saathi player ke left me hai, andar wali baahein
+            // (player ki left, saathi ki right) neeche-beech me aakar haath milte hain
+            const sway = Math.sin(t * 2.2) * 0.07
+            player.armL.rotation.x = -0.3 + sway; player.armL.rotation.z = -0.95
+            companion.armR.rotation.x = -0.3 + sway; companion.armR.rotation.z = 0.95
+            // bahar wali baahein aaram se jhoolti hain
+            player.armR.rotation.z = 0.16
+            companion.armL.rotation.z = -0.16
           } else {
-            player.armL.rotation.z = -0.16; companion.armR.rotation.z = 0.16
+            player.armL.rotation.z = -0.16; player.armR.rotation.z = 0.16
+            companion.armL.rotation.z = -0.16; companion.armR.rotation.z = 0.16
           }
         }
       }
       player.group.rotation.y = player.heading
       companion.group.rotation.y = companion.heading
+
+      // pakde hue haathon ke beech dil
+      joinedHeart.visible = S.stage === 'walk' && S.holding
+      if (joinedHeart.visible) {
+        joinedHeart.position.set((P.x + C.x) / 2, 1.22 + Math.sin(t * 3) * 0.06, (P.z + C.z) / 2)
+        joinedHeart.rotation.y = t * 2.2
+        joinedHeart.scale.setScalar(1.35 + Math.sin(t * 4) * 0.18)
+      }
 
       // ambient animation
       bigHeart.scale.setScalar(1 + Math.sin(t * 2.2) * 0.045)
@@ -1353,12 +1418,20 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       // camera
       let desired, look
       if (S.stage === 'walk') {
-        desired = tmp.set(
-          P.x - Math.sin(player.heading) * 8.2, 4.7,
-          P.z - Math.cos(player.heading) * 8.2).clone()
-        desired.x = THREE.MathUtils.clamp(desired.x, -W / 2 + 1.2, W / 2 - 1.2)
-        desired.z = THREE.MathUtils.clamp(desired.z, -D / 2 + 1.2, D / 2 - 0.8)
-        look = new THREE.Vector3(P.x + Math.sin(player.heading) * 3, 1.7, P.z + Math.cos(player.heading) * 3)
+        // orbit camera: drag se yaw/pitch, character bina hile aas-paas dekho
+        const ck = 1 - Math.exp(-dt * 9)
+        S.camYaw = lerpAngle(S.camYaw, S.camYawT, ck)
+        S.camPitch += (S.camPitchT - S.camPitch) * ck
+        const dist = 8.4
+        const cp = Math.cos(S.camPitch), sp = Math.sin(S.camPitch)
+        desired = new THREE.Vector3(
+          P.x + Math.sin(S.camYaw) * cp * dist,
+          Math.max(0.7, 1.7 + sp * dist),
+          P.z + Math.cos(S.camYaw) * cp * dist)
+        desired.x = THREE.MathUtils.clamp(desired.x, -W / 2 + 1.0, W / 2 - 1.0)
+        desired.z = THREE.MathUtils.clamp(desired.z, -D / 2 + 1.0, D / 2 - 0.7)
+        desired.y = Math.min(desired.y, H - 0.6)
+        look = new THREE.Vector3(P.x, 1.75, P.z)
       } else {
         desired = new THREE.Vector3(3.7 + Math.sin(t * 0.25) * 0.9, 2.5, -45)
         look = new THREE.Vector3(0, 1.6, -49.3)
@@ -1377,6 +1450,10 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       document.removeEventListener('fullscreenchange', resize)
       window.removeEventListener('keydown', kd)
       window.removeEventListener('keyup', ku)
+      cvs.removeEventListener('pointerdown', onDown)
+      cvs.removeEventListener('pointermove', onMove)
+      cvs.removeEventListener('pointerup', onUp)
+      cvs.removeEventListener('pointercancel', onUp)
       scene.traverse((o) => {
         if (o.geometry) o.geometry.dispose()
         if (o.material) {
@@ -1507,6 +1584,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
         )}
         {stage === 'walk' && (
           <>
+            {camHint && <div className="museum-cam-hint">Screen ghumao — aas-paas dekho 👀</div>}
             <div className="museum-hint">
               {nearArch ? 'Dil wala arch aa gaya! 💍' : room.id === 'propose' ? '🎯 Dil wale arch tak jao' : '➡️ Aage wale room me jao'}
             </div>
