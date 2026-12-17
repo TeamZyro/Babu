@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { motion } from 'framer-motion'
 import cfg, { companionDisplayName } from './config'
 import { artFor, captionFor } from './scratch'
@@ -107,25 +108,144 @@ function bannerTexture(title = 'Forever Yours', sub = '♥  ♥  ♥') {
 
 function floorTexture() {
   const c = document.createElement('canvas')
-  c.width = c.height = 256
+  c.width = c.height = 512
   const x = c.getContext('2d')
-  const cols = ['#f3f1ec', '#eae7e0']
+  const cols = ['#f5f2ec', '#ece8e0']
   for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
-    x.fillStyle = cols[(i + j) % 2]
-    x.fillRect(i * 128, j * 128, 128, 128)
+    const g = x.createLinearGradient(i * 256, j * 256, i * 256 + 256, j * 256 + 256)
+    g.addColorStop(0, cols[(i + j) % 2]); g.addColorStop(1, cols[(i + j + 1) % 2])
+    x.fillStyle = g
+    x.fillRect(i * 256, j * 256, 256, 256)
   }
-  x.strokeStyle = 'rgba(165,158,148,.55)'; x.lineWidth = 3
-  x.strokeRect(0, 0, 256, 256); x.beginPath()
-  x.moveTo(128, 0); x.lineTo(128, 256); x.moveTo(0, 128); x.lineTo(256, 128); x.stroke()
+  // marble veins
+  x.lineCap = 'round'
+  for (let k = 0; k < 42; k++) {
+    x.strokeStyle = `rgba(${150 + Math.random() * 40},${140 + Math.random() * 30},${125 + Math.random() * 25},${0.10 + Math.random() * 0.16})`
+    x.lineWidth = 0.8 + Math.random() * 2.2
+    x.beginPath()
+    let px = Math.random() * 512, py = Math.random() * 512
+    x.moveTo(px, py)
+    for (let seg = 0; seg < 5; seg++) {
+      px += (Math.random() - 0.5) * 150; py += (Math.random() - 0.5) * 150
+      x.lineTo(px, py)
+    }
+    x.stroke()
+  }
+  // soft sheen streaks baked in (polished stone feel)
+  for (let k = 0; k < 7; k++) {
+    const gx = Math.random() * 512
+    const g = x.createLinearGradient(gx, 0, gx + 90, 512)
+    g.addColorStop(0, 'rgba(255,255,255,0)')
+    g.addColorStop(0.5, 'rgba(255,252,240,.20)')
+    g.addColorStop(1, 'rgba(255,255,255,0)')
+    x.fillStyle = g; x.fillRect(gx, 0, 90, 512)
+  }
+  x.strokeStyle = 'rgba(150,142,130,.65)'; x.lineWidth = 4
+  x.strokeRect(0, 0, 512, 512); x.beginPath()
+  x.moveTo(256, 0); x.lineTo(256, 512); x.moveTo(0, 256); x.lineTo(512, 256); x.stroke()
+  x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 1.5
+  x.beginPath(); x.moveTo(4, 0); x.lineTo(4, 512); x.moveTo(260, 0); x.lineTo(260, 512); x.stroke()
   const tex = new THREE.CanvasTexture(c)
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping
   tex.repeat.set(8, 28)
   tex.colorSpace = THREE.SRGBColorSpace
-  tex.anisotropy = 4
+  tex.anisotropy = 8
   return tex
 }
 
-const mat = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.05, ...opts })
+const mat = (color, opts = {}) => new THREE.MeshStandardMaterial({
+  color, roughness: 0.72, metalness: 0.04, envMapIntensity: 0.55, ...opts,
+})
+
+// ---- procedural canvas textures (fabric / hair / wall / glow) ----
+function makeTex(w, h, draw, rx = 1, ry = 1) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h
+  draw(c.getContext('2d'), w, h)
+  const tex = new THREE.CanvasTexture(c)
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping
+  tex.repeat.set(rx, ry)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  return tex
+}
+const fabricTexture = (base, dark, light) => makeTex(256, 256, (x) => {
+  x.fillStyle = base; x.fillRect(0, 0, 256, 256)
+  for (let i = 0; i < 256; i += 3) {
+    x.fillStyle = i % 6 ? dark : light
+    x.globalAlpha = 0.16; x.fillRect(i, 0, 1.4, 256)
+    x.globalAlpha = 0.12; x.fillRect(0, i, 256, 1.4)
+  }
+  x.globalAlpha = 1
+  for (let k = 0; k < 900; k++) {
+    x.fillStyle = Math.random() > 0.5 ? dark : light
+    x.globalAlpha = 0.10
+    x.fillRect(Math.random() * 256, Math.random() * 256, 2, 1)
+  }
+  x.globalAlpha = 1
+}, 3, 3)
+const hairTexture = (base, shine, deep) => makeTex(256, 256, (x) => {
+  x.fillStyle = base; x.fillRect(0, 0, 256, 256)
+  for (let i = 0; i < 340; i++) {
+    const sx = Math.random() * 256
+    x.strokeStyle = [shine, deep, base][i % 3]
+    x.globalAlpha = 0.35 + Math.random() * 0.4
+    x.lineWidth = 0.8 + Math.random() * 1.8
+    x.beginPath(); x.moveTo(sx, -6)
+    x.bezierCurveTo(sx + (Math.random() - 0.5) * 26, 80, sx + (Math.random() - 0.5) * 26, 170, sx + (Math.random() - 0.5) * 16, 262)
+    x.stroke()
+  }
+  x.globalAlpha = 1
+}, 2, 2)
+const wallTexture = () => makeTex(512, 512, (x) => {
+  const g = x.createLinearGradient(0, 0, 0, 512)
+  g.addColorStop(0, '#efece5'); g.addColorStop(1, '#e4e0d7')
+  x.fillStyle = g; x.fillRect(0, 0, 512, 512)
+  for (let k = 0; k < 5200; k++) {
+    x.fillStyle = Math.random() > 0.5 ? 'rgba(190,182,168,.20)' : 'rgba(255,255,255,.25)'
+    x.fillRect(Math.random() * 512, Math.random() * 512, 1.6, 1.6)
+  }
+  // subtle wall panelling
+  x.strokeStyle = 'rgba(175,166,150,.5)'; x.lineWidth = 3
+  x.strokeRect(36, 36, 440, 440)
+  x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1.5
+  x.strokeRect(44, 44, 424, 424)
+}, 6, 2)
+let _glowTex = null
+const glowTexture = () => {
+  if (_glowTex) return _glowTex
+  _glowTex = makeTex(128, 128, (x) => {
+    const g = x.createRadialGradient(64, 64, 2, 64, 64, 64)
+    g.addColorStop(0, 'rgba(255,240,200,1)')
+    g.addColorStop(0.35, 'rgba(255,205,130,.55)')
+    g.addColorStop(1, 'rgba(255,190,110,0)')
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128)
+  })
+  _glowTex.wrapS = _glowTex.wrapT = THREE.ClampToEdgeWrapping
+  return _glowTex
+}
+const glassTexture = () => makeTex(256, 320, (x) => {
+  x.clearRect(0, 0, 256, 320)
+  const g = x.createLinearGradient(0, 0, 256, 320)
+  g.addColorStop(0, 'rgba(255,255,255,.34)')
+  g.addColorStop(0.28, 'rgba(255,255,255,.05)')
+  g.addColorStop(0.52, 'rgba(255,255,255,.22)')
+  g.addColorStop(0.75, 'rgba(255,255,255,0)')
+  x.fillStyle = g; x.fillRect(0, 0, 256, 320)
+})
+const shadowTexture = () => makeTex(256, 256, (x) => {
+  const g = x.createRadialGradient(128, 128, 6, 128, 128, 128)
+  g.addColorStop(0, 'rgba(30,22,28,.62)')
+  g.addColorStop(0.55, 'rgba(30,22,28,.30)')
+  g.addColorStop(1, 'rgba(30,22,28,0)')
+  x.fillStyle = g; x.fillRect(0, 0, 256, 256)
+})
+const poolTexture = () => makeTex(256, 256, (x) => {
+  const g = x.createRadialGradient(128, 128, 8, 128, 128, 128)
+  g.addColorStop(0, 'rgba(255,226,170,.85)')
+  g.addColorStop(0.6, 'rgba(255,205,140,.32)')
+  g.addColorStop(1, 'rgba(255,200,130,0)')
+  x.fillStyle = g; x.fillRect(0, 0, 256, 256)
+})
 
 function collectionPlaqueTexture() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 640
@@ -223,7 +343,7 @@ function nameLabel(text) {
   x.fillText(label, lx + 72, 59, 380)
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }))
-  sp.scale.set(1.55, 0.39, 1); sp.position.y = 2.22; sp.renderOrder = 20
+  sp.scale.set(1.28, 0.32, 1); sp.position.y = 2.16; sp.renderOrder = 20
   return sp
 }
 
@@ -234,11 +354,33 @@ function nameLabel(text) {
 function buildCharacter(gender, name = '') {
   const female = gender === 'female'
   const g = new THREE.Group()
-  const skin = mat(female ? 0xf3c9a5 : 0xe8b48c, { roughness: 0.62 })
-  const hairC = mat(female ? 0x6b3a22 : 0x17130f, { roughness: 0.92 })
+  const skin = new THREE.MeshPhysicalMaterial({
+    color: female ? 0xf3c9a5 : 0xe8b48c, roughness: 0.52,
+    sheen: 0.55, sheenColor: new THREE.Color(0xffc4a3), sheenRoughness: 0.6,
+    envMapIntensity: 0.45,
+  })
+  const hairC = mat(0xffffff, {
+    map: female ? hairTexture('#6b3a22', '#a06a42', '#40200f')
+      : hairTexture('#1d1712', '#4a3a2c', '#090605'),
+    roughness: 0.58, envMapIntensity: 0.85,
+  })
   const topC = female ? 0x8e1230 : 0x2c4a73        // maroon top / navy shirt
   const pantsC = female ? 0x1d2a4d : 0x2e3238      // navy pants / charcoal trousers
   const shoeC = female ? 0xf5f5f5 : 0x6e3b22       // white shoes / brown shoes
+  const topMat = mat(0xffffff, {
+    map: female ? fabricTexture('#8e1230', '#5e0a1f', '#c23a58')
+      : fabricTexture('#2c4a73', '#1a2f4d', '#4a6d9e'),
+    roughness: 0.78,
+  })
+  const pantsMat = mat(0xffffff, {
+    map: female ? fabricTexture('#1d2a4d', '#101a33', '#33477a')
+      : fabricTexture('#2e3238', '#1b1e22', '#4a5058'),
+    roughness: 0.84,
+  })
+  const shoeMat = mat(shoeC, { roughness: 0.24, envMapIntensity: 1.1 }) // leather shine
+  const vestMat = mat(0xffffff, {
+    map: fabricTexture('#1b1d21', '#0c0d10', '#33373e'), roughness: 0.82,
+  })
   const S = (geo, m, x = 0, y = 0, z = 0, parent = g) => {
     const mesh = new THREE.Mesh(geo, m)
     mesh.position.set(x, y, z); parent.add(mesh); return mesh
@@ -247,35 +389,46 @@ function buildCharacter(gender, name = '') {
   // ---- legs: hip pivot -> thigh -> knee pivot -> shin -> shoe ----
   const mkLeg = (sx) => {
     const hip = new THREE.Group(); hip.position.set(0.105 * sx, 0.99, 0); g.add(hip)
-    const thigh = S(new THREE.CylinderGeometry(0.085, 0.062, 0.48, 14), mat(pantsC, { roughness: 0.85 }), 0, -0.24, 0, hip)
+    const thigh = S(new THREE.CylinderGeometry(0.085, 0.062, 0.48, 14), pantsMat, 0, -0.24, 0, hip)
     thigh.scale.z = 0.88
     const knee = new THREE.Group(); knee.position.y = -0.48; hip.add(knee)
-    const shin = S(new THREE.CylinderGeometry(0.058, 0.042, 0.44, 14), mat(pantsC, { roughness: 0.85 }), 0, -0.22, 0, knee)
+    const shin = S(new THREE.CylinderGeometry(0.058, 0.042, 0.44, 14), pantsMat, 0, -0.22, 0, knee)
+    // trouser crease line down the front
+    const crease = S(new THREE.BoxGeometry(0.012, 0.4, 0.012), mat(0x000000, { roughness: 0.9, transparent: true, opacity: 0.22 }), 0, -0.22, 0.052, knee)
     shin.scale.z = 0.88
     // shoe: sole + rounded upper, toe forward
-    const sole = S(new THREE.BoxGeometry(0.105, 0.035, 0.27), mat(female ? 0xffffff : 0x4a2c18, { roughness: 0.6 }), 0, -0.475, 0.045, knee)
-    const upper = S(new THREE.SphereGeometry(0.075, 14, 10), mat(shoeC, { roughness: 0.45 }), 0, -0.445, 0.05, knee)
+    const foot = new THREE.Group(); foot.position.set(0, -0.45, 0); knee.add(foot)
+    const sole = S(new THREE.BoxGeometry(0.105, 0.035, 0.27), mat(female ? 0xffffff : 0x3d2412, { roughness: 0.5 }), 0, -0.025, 0.045, foot)
+    const upper = S(new THREE.SphereGeometry(0.075, 16, 12), shoeMat, 0, 0.005, 0.05, foot)
     upper.scale.set(0.72, 0.55, 1.75)
-    return { hip, knee }
+    const toeCap = S(new THREE.SphereGeometry(0.055, 12, 10), shoeMat, 0, -0.002, 0.145, foot)
+    toeCap.scale.set(0.85, 0.5, 0.9)
+    if (female) { // sneaker lace stripes
+      for (let li = 0; li < 3; li++) {
+        const lace = S(new THREE.BoxGeometry(0.07, 0.012, 0.02), mat(0xd9d9d9, { roughness: 0.7 }), 0, 0.038, 0.05 + li * 0.04, foot)
+        lace.rotation.x = -0.35
+      }
+    }
+    return { hip, knee, foot }
   }
   const legL = mkLeg(-1), legR = mkLeg(1)
 
   // ---- pelvis + torso (tapered, flattened front-back) ----
-  const pelvis = S(new THREE.CylinderGeometry(0.165, 0.15, 0.2, 18), mat(pantsC, { roughness: 0.85 }), 0, 1.02, 0)
+  const pelvis = S(new THREE.CylinderGeometry(0.165, 0.15, 0.2, 18), pantsMat, 0, 1.02, 0)
   pelvis.scale.set(1.12, 1, 0.78)
-  const waist = S(new THREE.CylinderGeometry(female ? 0.125 : 0.145, 0.155, 0.24, 18), mat(topC, { roughness: 0.8 }), 0, 1.2, 0)
+  const waist = S(new THREE.CylinderGeometry(female ? 0.125 : 0.145, 0.155, 0.24, 18), topMat, 0, 1.2, 0)
   waist.scale.set(1.18, 1, 0.74)
-  const chest = S(new THREE.CylinderGeometry(female ? 0.155 : 0.175, female ? 0.125 : 0.145, 0.3, 18), mat(topC, { roughness: 0.8 }), 0, 1.42, 0)
-  chest.scale.set(1.22, 1, 0.72)
-  const shoulders = S(new THREE.SphereGeometry(0.17, 18, 12), mat(topC, { roughness: 0.8 }), 0, 1.54, 0)
-  shoulders.scale.set(1.35, 0.55, 0.72)
+  const chest = S(new THREE.CylinderGeometry(female ? 0.155 : 0.175, female ? 0.125 : 0.145, 0.3, 18), topMat, 0, 1.42, 0)
+  chest.scale.set(1.05, 1, 0.68)
+  const shoulders = S(new THREE.SphereGeometry(0.17, 18, 12), topMat, 0, 1.54, 0)
+  shoulders.scale.set(1.04, 0.38, 0.66)
   if (female) {
     // belt line where top meets high-waist pants
     const belt = S(new THREE.CylinderGeometry(0.152, 0.158, 0.05, 18), mat(0x14181f, { roughness: 0.6 }), 0, 1.1, 0)
     belt.scale.set(1.14, 1, 0.76)
   } else {
     // black vest over navy shirt: back + side panels, open front V
-    const vestM = mat(0x191b1f, { roughness: 0.88 })
+    const vestM = vestMat
     const back = S(new THREE.CylinderGeometry(0.185, 0.165, 0.52, 20, 1, true, Math.PI * 0.62, Math.PI * 1.25), vestM, 0, 1.3, 0)
     back.scale.set(1.2, 1, 0.76); back.material = vestM.clone(); back.material.side = THREE.DoubleSide
     ;[-1, 1].forEach((sx) => {
@@ -284,23 +437,45 @@ function buildCharacter(gender, name = '') {
       const lapel = S(new THREE.BoxGeometry(0.07, 0.3, 0.03), vestM, 0.075 * sx, 1.44, 0.125)
       lapel.rotation.y = -0.35 * sx; lapel.rotation.z = 0.35 * sx
     })
-    const collar = S(new THREE.TorusGeometry(0.085, 0.028, 8, 18), mat(topC, { roughness: 0.8 }), 0, 1.585, 0)
+    const collar = S(new THREE.TorusGeometry(0.085, 0.028, 8, 18), topMat, 0, 1.585, 0)
     collar.rotation.x = Math.PI / 2 - 0.25; collar.scale.set(1, 0.8, 1)
+  }
+
+  // clothing details: buttons / seams / neckline
+  if (female) {
+    const neck = S(new THREE.TorusGeometry(0.078, 0.016, 8, 20), mat(0x6e0d26, { roughness: 0.7 }), 0, 1.56, 0.01)
+    neck.rotation.x = Math.PI / 2 - 0.3; neck.scale.set(1, 0.78, 1)
+    const buckle = S(new THREE.BoxGeometry(0.07, 0.045, 0.02),
+      mat(0xd9a441, { metalness: 0.85, roughness: 0.25 }), 0, 1.1, 0.125)
+    // soft seam down the top front
+    S(new THREE.BoxGeometry(0.012, 0.34, 0.01), mat(0x5e0a1f, { roughness: 0.85 }), 0, 1.36, 0.128)
+  } else {
+    // shirt buttons visible in the vest opening + pocket square
+    for (let bi = 0; bi < 4; bi++) {
+      S(new THREE.SphereGeometry(0.014, 8, 8), mat(0xdfe8f2, { roughness: 0.35 }), 0, 1.5 - bi * 0.11, 0.128 - bi * 0.004)
+    }
+    const pocket = S(new THREE.BoxGeometry(0.07, 0.05, 0.015), mat(0xf3e2ee, { roughness: 0.8 }), -0.13, 1.47, 0.118)
+    pocket.rotation.z = 0.15
+    ;[-1, 1].forEach((sx) => { // vest buttons
+      S(new THREE.SphereGeometry(0.016, 8, 8), mat(0xd9a441, { metalness: 0.85, roughness: 0.25 }), 0.1 * sx, 1.18, 0.132)
+    })
   }
 
   // ---- arms: shoulder pivot -> upper arm -> elbow pivot -> forearm -> hand ----
   const mkArm = (sx) => {
     const sh = new THREE.Group(); sh.position.set(0.215 * sx, 1.52, 0); sh.rotation.z = 0.09 * sx; g.add(sh)
-    const upper = S(new THREE.CylinderGeometry(0.055, 0.047, 0.3, 12), mat(topC, { roughness: 0.82 }), 0, -0.15, 0, sh)
+    const upper = S(new THREE.CylinderGeometry(0.055, 0.047, 0.3, 12), topMat, 0, -0.15, 0, sh)
     upper.scale.z = 0.9
     const el = new THREE.Group(); el.position.y = -0.3; sh.add(el)
-    const fore = S(new THREE.CylinderGeometry(0.044, 0.036, 0.27, 12), mat(topC, { roughness: 0.82 }), 0, -0.135, 0, el)
+    const fore = S(new THREE.CylinderGeometry(0.044, 0.036, 0.27, 12), topMat, 0, -0.135, 0, el)
     fore.scale.z = 0.9
+    const cuff = S(new THREE.CylinderGeometry(0.047, 0.05, 0.045, 12),
+      mat(female ? 0x6e0d26 : 0x1a2f4d, { roughness: 0.75 }), 0, -0.262, 0, el)
     // hand: flattened palm + finger hint
-    const hand = S(new THREE.SphereGeometry(0.05, 12, 10), skin, 0, -0.315, 0.005, el)
+    const hand = S(new THREE.SphereGeometry(0.05, 14, 12), skin, 0, -0.315, 0.005, el)
     hand.scale.set(0.78, 1.25, 0.42)
     for (let f = 0; f < 4; f++) {
-      const fin = S(new THREE.CylinderGeometry(0.009, 0.008, 0.055, 6), skin, -0.027 + f * 0.018, -0.385, 0.008, el)
+      const fin = S(new THREE.CylinderGeometry(0.0095, 0.0075, 0.052, 6), skin, -0.027 + f * 0.018, -0.384, 0.008, el)
       fin.rotation.x = 0.12
     }
     const thumb = S(new THREE.CylinderGeometry(0.01, 0.009, 0.045, 6), skin, -0.045 * sx, -0.33, 0.02, el)
@@ -316,33 +491,91 @@ function buildCharacter(gender, name = '') {
   skull.scale.set(0.88, 1.12, 0.94)
   const jaw = S(new THREE.SphereGeometry(0.105, 20, 14), skin, 0, -0.085, 0.018, head)
   jaw.scale.set(0.82, 0.85, 0.85)
+  const eyes = []
   ;[-1, 1].forEach((sx) => {
-    const eye = S(new THREE.SphereGeometry(0.016, 10, 8), mat(0x241a12, { roughness: 0.3 }), 0.052 * sx, 0.015, 0.122, head)
-    eye.scale.set(1.25, 0.75, 0.5)
-    const brow = S(new THREE.BoxGeometry(0.045, 0.009, 0.012), mat(female ? 0x4a2a18 : 0x17130f), 0.054 * sx, 0.055, 0.126, head)
-    brow.rotation.z = -0.12 * sx
+    const eyeG = new THREE.Group(); eyeG.position.set(0.052 * sx, 0.015, 0.118); head.add(eyeG)
+    const white = S(new THREE.SphereGeometry(0.0235, 16, 12), mat(0xffffff, { roughness: 0.16, envMapIntensity: 1.1 }), 0, 0, 0, eyeG)
+    white.scale.set(1.12, 0.72, 0.5)
+    const iris = S(new THREE.CircleGeometry(0.0145, 18),
+      mat(female ? 0x5a3a22 : 0x2e2018, { roughness: 0.25 }), 0, 0.001, 0.0115, eyeG)
+    const pupil = S(new THREE.CircleGeometry(0.007, 12), mat(0x0a0705, { roughness: 0.2 }), 0, 0.001, 0.0125, eyeG)
+    const glint = S(new THREE.CircleGeometry(0.0035, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffffff }), 0.005, 0.007, 0.0135, eyeG)
+    // upper lid line + lashes
+    const lid = S(new THREE.TorusGeometry(0.022, 0.0032, 6, 14, Math.PI), mat(0x2a1a12, { roughness: 0.6 }), 0, 0.003, 0.008, eyeG)
+    lid.scale.set(1.25, 0.85, 1)
+    if (female) {
+      for (let li = 0; li < 4; li++) {
+        const lash = S(new THREE.CylinderGeometry(0.0014, 0.0009, 0.015, 4), mat(0x1a100a),
+          (-0.018 + li * 0.012) * 1, 0.02, 0.01, eyeG)
+        lash.rotation.z = (-0.5 + li * 0.33) * sx * 0.7
+        lash.rotation.x = -0.5
+      }
+      // soft eyeshadow + blush tint (subtle, not doll-like)
+      const shadow = S(new THREE.SphereGeometry(0.026, 12, 8),
+        mat(0xc98a7a, { roughness: 0.9, transparent: true, opacity: 0.35 }), 0, 0.016, -0.004, eyeG)
+      shadow.scale.set(1.35, 0.7, 0.4)
+    }
+    eyes.push(eyeG)
+    const brow = S(new THREE.BoxGeometry(0.046, 0.0075, 0.012), mat(female ? 0x4a2a18 : 0x241a12), 0.054 * sx, 0.056, 0.122, head)
+    brow.rotation.z = -0.1 * sx; brow.rotation.y = 0.18 * sx
     const ear = S(new THREE.SphereGeometry(0.032, 10, 8), skin, 0.128 * sx, -0.01, 0, head)
     ear.scale.set(0.45, 0.85, 0.65)
+    if (female) { // tiny gold earring
+      S(new THREE.SphereGeometry(0.009, 8, 8),
+        mat(0xffd700, { metalness: 0.9, roughness: 0.2 }), 0.132 * sx, -0.045, 0, head)
+    }
   })
-  const nose = S(new THREE.ConeGeometry(0.018, 0.055, 10), mat(female ? 0xeab98f : 0xdb9f72, { roughness: 0.65 }), 0, -0.035, 0.135, head)
+  const nose = S(new THREE.ConeGeometry(0.018, 0.055, 10), mat(female ? 0xeab98f : 0xdb9f72, { roughness: 0.6 }), 0, -0.035, 0.135, head)
   nose.rotation.x = Math.PI / 2 + 0.35
-  const lips = S(new THREE.SphereGeometry(0.026, 12, 8), mat(female ? 0xb44a5e : 0xa96a58, { roughness: 0.55 }), 0, -0.105, 0.108, head)
-  lips.scale.set(1.35, 0.42, 0.5)
+  const noseTip = S(new THREE.SphereGeometry(0.016, 10, 8), skin, 0, -0.052, 0.132, head)
+  noseTip.scale.set(1.15, 0.7, 0.8)
+  // gaalo par halki garam shading (skin depth, doll-blush nahi)
+  ;[-1, 1].forEach((sx) => {
+    const cheek = S(new THREE.SphereGeometry(0.045, 12, 10),
+      mat(female ? 0xe8a184 : 0xd99a70, { roughness: 0.7, transparent: true, opacity: 0.2 }),
+      0.082 * sx, -0.055, 0.088, head)
+    cheek.scale.set(0.85, 0.62, 0.4)
+    cheek.rotation.y = 0.5 * sx
+  })
+  const chin = S(new THREE.SphereGeometry(0.04, 12, 10), skin, 0, -0.145, 0.075, head)
+  chin.scale.set(1.1, 0.7, 0.8)
+  const lipM = mat(female ? 0xa84a58 : 0x9c6552, { roughness: 0.45, envMapIntensity: 0.7 })
+  const lipTop = S(new THREE.SphereGeometry(0.024, 12, 8), lipM, 0, -0.098, 0.11, head)
+  lipTop.scale.set(1.12, 0.3, 0.42)
+  const lipBot = S(new THREE.SphereGeometry(0.026, 12, 8), lipM, 0, -0.112, 0.108, head)
+  lipBot.scale.set(1.02, 0.36, 0.45)
 
   // ---- hair ----
   if (female) {
     // long straight brown hair: cap + flat back panel to waist + side strands
-    const cap = S(new THREE.SphereGeometry(0.155, 24, 18), hairC, 0, 0.035, -0.028, head)
+    const cap = S(new THREE.SphereGeometry(0.155, 24, 18), hairC, 0, 0.045, -0.042, head)
     cap.scale.set(0.94, 1.08, 1)
-    const sweep = S(new THREE.SphereGeometry(0.14, 20, 14), hairC, 0.035, 0.1, 0.045, head)
-    sweep.scale.set(0.95, 0.62, 0.9); sweep.rotation.z = -0.22
+    const sweep = S(new THREE.SphereGeometry(0.135, 20, 14), hairC, 0.045, 0.125, 0.02, head)
+    sweep.scale.set(0.92, 0.55, 0.88); sweep.rotation.z = -0.3
+    const crown = S(new THREE.SphereGeometry(0.13, 20, 14), hairC, -0.01, 0.13, -0.045, head)
+    crown.scale.set(1.02, 0.78, 1.02) // upar volume
+    const shineBand = S(new THREE.TorusGeometry(0.132, 0.007, 8, 24),
+      mat(0x8a5533, { roughness: 0.4, envMapIntensity: 1.0, transparent: true, opacity: 0.65 }), 0, 0.1, -0.03, head)
+    shineBand.rotation.x = Math.PI / 2 - 0.42; shineBand.scale.set(0.94, 1, 1)
     const back = S(new THREE.BoxGeometry(0.24, 0.78, 0.07), hairC, 0, -0.42, -0.135, head)
     back.rotation.x = 0.06
-    for (let k = 0; k < 5; k++) {
-      const strand = S(new THREE.CylinderGeometry(0.016, 0.013, 0.74, 6),
-        mat(k % 2 ? 0x7a452a : 0x5e3018, { roughness: 0.9 }), -0.09 + k * 0.045, -0.42, -0.175, head)
+    for (let k = 0; k < 11; k++) {
+      const strand = S(new THREE.CylinderGeometry(0.013, 0.008, 0.76, 6),
+        mat([0x7a452a, 0x8a5533, 0x5e3018, 0x9c6a42][k % 4], { roughness: 0.5, envMapIntensity: 0.9 }),
+        -0.105 + k * 0.021, -0.42, -0.172 - (k % 3) * 0.008, head)
       strand.rotation.x = 0.06
+      strand.rotation.z = Math.sin(k * 1.7) * 0.03
     }
+    // front face-framing strands
+    ;[-1, 1].forEach((sx) => {
+      for (let k = 0; k < 3; k++) {
+        const fs = S(new THREE.CylinderGeometry(0.011, 0.007, 0.42, 6),
+          mat(k % 2 ? 0x8a5533 : 0x6b3a22, { roughness: 0.5, envMapIntensity: 0.9 }),
+          (0.105 + k * 0.016) * sx, -0.14, 0.055 - k * 0.03, head)
+        fs.rotation.z = 0.08 * sx
+      }
+    })
     ;[-1, 1].forEach((sx) => {
       const side = S(new THREE.BoxGeometry(0.055, 0.52, 0.09), hairC, 0.128 * sx, -0.2, -0.02, head)
       side.rotation.z = 0.05 * sx
@@ -359,8 +592,12 @@ function buildCharacter(gender, name = '') {
       [0.13, 0.02, -0.04, 0.055],
     ]
     clumps.forEach(([x, y, z, r], i) => {
-      const c = S(new THREE.SphereGeometry(r, 10, 8), hairC, x, y, z, head)
-      c.scale.set(1, 0.82, 1); c.rotation.set(i * 0.7, i * 1.3, i * 0.4)
+      const c = S(new THREE.SphereGeometry(r * 0.88, 10, 8), hairC, x, y - 0.012, z, head)
+      c.scale.set(1.15, 0.58, 1.15); c.rotation.set(i * 0.7, i * 1.3, i * 0.4)
+    })
+    ;[[-0.04, 0.2, -0.02], [0.05, 0.195, 0.03], [0, 0.21, -0.07], [-0.09, 0.17, -0.05], [0.1, 0.165, -0.03]].forEach(([x, y, z]) => {
+      const c = S(new THREE.SphereGeometry(0.05, 10, 8), hairC, x, y - 0.01, z, head)
+      c.scale.set(1.25, 0.55, 1.25)
     })
     // fringe spikes over forehead
     ;[-0.07, -0.025, 0.025, 0.07].forEach((x, i) => {
@@ -371,15 +608,19 @@ function buildCharacter(gender, name = '') {
 
   const label = name ? nameLabel(name) : null
   if (label) g.add(label)
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.34, 20),
-    new THREE.MeshBasicMaterial({ color: 0x2a2a33, transparent: true, opacity: 0.2, depthWrite: false }))
-  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.015; g.add(shadow)
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95),
+    new THREE.MeshBasicMaterial({
+      map: shadowTexture(), transparent: true, opacity: 0.85, depthWrite: false,
+    }))
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.018
+  shadow.scale.set(1, 1.25, 1); shadow.renderOrder = 1; g.add(shadow)
   g.scale.setScalar(1.14) // ~2.22 units tall in world
   return {
-    group: g, head,
+    group: g, head, eyes, chest, waist, shoulders,
     armL: armL.sh, armR: armR.sh, foreL: armL.el, foreR: armR.el,
     legL: legL.hip, legR: legR.hip, shinL: legL.knee, shinR: legR.knee,
-    shadow, label, phase: Math.random() * 6, heading: 0,
+    footL: legL.foot, footR: legR.foot,
+    shadow, label, phase: Math.random() * 6, heading: 0, blinkOff: Math.random() * 4,
   }
 }
 
@@ -396,8 +637,14 @@ function animateWalk(ch, speed, dt, t) {
     ch.armR.rotation.x = s * 0.5
     ch.foreL.rotation.x = -0.25 - Math.max(0, -s) * 0.35
     ch.foreR.rotation.x = -0.25 - Math.max(0, s) * 0.35
-    ch.group.position.y = Math.abs(Math.cos(ch.phase)) * 0.045
+    ch.group.position.y = Math.abs(Math.cos(ch.phase)) * 0.05
+    ch.group.rotation.z = Math.sin(ch.phase) * 0.038 // hip sway
     ch.head.rotation.z = Math.sin(ch.phase) * 0.03
+    // foot roll: heel strike -> toe off
+    ch.footL.rotation.x = Math.sin(ch.phase + 0.9) * 0.38
+    ch.footR.rotation.x = Math.sin(ch.phase + Math.PI + 0.9) * 0.38
+    const br = 1 + Math.sin(t * 2.6) * 0.012
+    ch.chest.scale.set(1.05 * br, 1, 0.68 * br)
   } else {
     const k = 1 - Math.exp(-dt * 8)
     for (const j of [ch.legL, ch.legR, ch.shinL, ch.shinR]) j.rotation.x += (0 - j.rotation.x) * k
@@ -406,7 +653,14 @@ function animateWalk(ch, speed, dt, t) {
     ch.foreL.rotation.x += (-0.14 - ch.foreL.rotation.x) * k
     ch.foreR.rotation.x += (-0.14 - ch.foreR.rotation.x) * k
     ch.group.position.y = Math.sin(t * 1.7) * 0.012
+    ch.group.rotation.z += (Math.sin(t * 0.9) * 0.012 - ch.group.rotation.z) * k
+    ch.footL.rotation.x += (0 - ch.footL.rotation.x) * k
+    ch.footR.rotation.x += (0 - ch.footR.rotation.x) * k
     ch.head.rotation.z = Math.sin(t * 0.85) * 0.025
+    // idle breathing: chest + shoulders rise/fall
+    const br = 1 + Math.sin(t * 1.9) * 0.022
+    ch.chest.scale.set(1.05 * br, 1, 0.68 * br)
+    ch.shoulders.position.y = 1.54 + Math.sin(t * 1.9) * 0.008
   }
 }
 
@@ -498,17 +752,22 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
   useEffect(() => {
     const mount = mountRef.current
     const W = 30, D = 110, H = 9 // 5 connected rooms along -z
-    const renderer = new THREE.WebGLRenderer({ antialias: true })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75))
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6))
+    renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 1.12
+    renderer.toneMappingExposure = 1.16
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFSoftShadowMap
     mount.appendChild(renderer.domElement)
     const scene = new THREE.Scene()
     scene.background = new THREE.Color(0xdcd9d2)
-    scene.fog = new THREE.Fog(0xdcd9d2, 45, 100)
-    const camera = new THREE.PerspectiveCamera(66, 1, 0.1, 160)
+    scene.fog = new THREE.Fog(0xe3ded4, 34, 104) // depth ke liye halki dhund
+    // image-based lighting: materials ko asli chamak/reflection mile
+    const pmrem = new THREE.PMREMGenerator(renderer)
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    scene.environmentIntensity = 0.38
+    const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 170)
 
     const resize = () => {
       const w = mount.clientWidth, h = mount.clientHeight
@@ -522,14 +781,27 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     document.addEventListener('fullscreenchange', resize)
 
     // lights
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x9a938a, 1.05))
-    const sun = new THREE.DirectionalLight(0xfff1dd, 1.5)
+    scene.add(new THREE.HemisphereLight(0xfff6ea, 0x8a7f72, 0.72))
+    const sun = new THREE.DirectionalLight(0xfff1dd, 2.1)
     sun.position.set(10, 16, 8)
     sun.castShadow = true
-    sun.shadow.mapSize.set(1024, 1024)
-    sun.shadow.camera.left = -20; sun.shadow.camera.right = 20
-    sun.shadow.camera.top = 20; sun.shadow.camera.bottom = -20
+    const shadowSize = (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 820) ? 1024 : 2048
+    sun.shadow.mapSize.set(shadowSize, shadowSize)
+    sun.shadow.camera.left = -17; sun.shadow.camera.right = 17
+    sun.shadow.camera.top = 17; sun.shadow.camera.bottom = -17
+    sun.shadow.camera.near = 2; sun.shadow.camera.far = 46
+    sun.shadow.bias = -0.0004
+    sun.shadow.normalBias = 0.025
+    sun.shadow.radius = 5
     scene.add(sun); scene.add(sun.target)
+    const fill = new THREE.DirectionalLight(0xdfeaff, 0.5) // thandi fill, shadow side soft
+    fill.position.set(-12, 9, -6)
+    scene.add(fill)
+    // character pop: peeche se gulabi rim light + saamne garam key light
+    const rim = new THREE.DirectionalLight(0xffb3d3, 1.25)
+    scene.add(rim); scene.add(rim.target)
+    const charKey = new THREE.PointLight(0xffe6c8, 7.5, 9, 1.9)
+    scene.add(charKey)
     ;[45, 23, 1, -21, -43].forEach((z) => {
       const p = new THREE.PointLight(0xffc9a3, 55, 30, 1.8)
       p.position.set(0, 7.4, z)
@@ -541,10 +813,24 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
 
     // floor + carpet
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D),
-      new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.35, metalness: 0.08 }))
+      new THREE.MeshStandardMaterial({
+        map: floorTexture(), roughness: 0.16, metalness: 0.06, envMapIntensity: 1.15,
+      }))
     floor.rotation.x = -Math.PI / 2
     floor.receiveShadow = true
     scene.add(floor)
+    // polished floor par light ki lambi chamak (fake reflection streaks)
+    const streakTex = poolTexture()
+    ;[46, 24, 2, -20, -42].forEach((z) => {
+      const streak = new THREE.Mesh(new THREE.PlaneGeometry(9, 15),
+        new THREE.MeshBasicMaterial({
+          map: streakTex, transparent: true, opacity: 0.34,
+          blending: THREE.AdditiveBlending, depthWrite: false,
+        }))
+      streak.rotation.x = -Math.PI / 2
+      streak.position.set(0, 0.045, z)
+      scene.add(streak)
+    })
     const carpet = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 38), mat(0xa63a52, { roughness: 0.95 }))
     carpet.rotation.x = -Math.PI / 2
     carpet.position.set(0, 0.02, -36)
@@ -557,7 +843,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     })
 
     // walls + ceiling
-    const wallM = mat(0xe9e6e0, { roughness: 0.96 })
+    const wallM = mat(0xffffff, { map: wallTexture(), roughness: 0.94 })
     const mkWall = (w, x, z, ry) => {
       const wall = new THREE.Mesh(new THREE.PlaneGeometry(w, H), wallM)
       wall.position.set(x, H / 2, z); wall.rotation.y = ry
@@ -611,7 +897,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       ;[-1, 1].forEach((side) => {
         const segW = W / 2 - 2.7
         const seg = new THREE.Mesh(new THREE.BoxGeometry(segW, H, 0.35),
-          mat([0xe9e6e0, 0xeee7da, 0xdfe9dc, 0xe9e6e0][di], { roughness: .95 }))
+          mat([0xffffff, 0xf7ecd9, 0xe2efdd, 0xffffff][di], { map: wallTexture(), roughness: .95 }))
         seg.position.set(side * (2.7 + segW / 2), H / 2, dz)
         scene.add(seg)
         const skirt = new THREE.Mesh(new THREE.BoxGeometry(segW, 0.32, 0.42), mat(0xb9b3a8))
@@ -641,7 +927,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     // pillars
     const pillarM = mat(0xfaf0f5, { roughness: 0.5 })
     const goldM = mat(0xd9a441, { metalness: 0.75, roughness: 0.28 })
-    ;[-12.5, 12.5].forEach((x) => [-46, -36, -26, -16, -4, 6, 16, 28, 40, 50].forEach((z) => {
+    ;[-12.5, 12.5].forEach((x) => [-44, -32, -20, -6, 8, 22, 36, 50].forEach((z) => {
       const p = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.75, H - 1, 18), pillarM)
       p.position.set(x, (H - 1) / 2, z)
       scene.add(p)
@@ -673,6 +959,23 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       const art = new THREE.Mesh(new THREE.PlaneGeometry(2.72, 3.5), artM)
       art.position.z = 0.09
       grp.add(art)
+      // sunehri andar wali kinari + glass reflection streak
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(2.86, 3.64, 0.1),
+        mat(0xd9a441, { metalness: 0.85, roughness: 0.24, envMapIntensity: 1.2 }))
+      trim.position.z = 0.045; grp.add(trim)
+      art.position.z = 0.105
+      const glass = new THREE.Mesh(new THREE.PlaneGeometry(2.72, 3.5),
+        new THREE.MeshBasicMaterial({
+          map: glassTexture(), transparent: true, opacity: 0.55, depthWrite: false,
+        }))
+      glass.position.z = 0.125; grp.add(glass)
+      // frame ke peeche diwal par garam light pool
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 7.2),
+        new THREE.MeshBasicMaterial({
+          map: poolTexture(), transparent: true, opacity: 0.5,
+          blending: THREE.AdditiveBlending, depthWrite: false,
+        }))
+      pool.position.z = -0.09; grp.add(pool)
       if (photo.src) {
         loader.load(photo.src, (tex) => {
           tex.colorSpace = THREE.SRGBColorSpace
@@ -711,6 +1014,14 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       scene.add(grp)
       frameSpots.push(new THREE.Vector3(x, 3.15, -D / 2 + 2.5))
     })
+
+    // gallery frames par asli warm spotlights (sirf 4, performance ke liye)
+    ;[-1, 1].forEach((side) => [20.5, 29.5].forEach((z) => {
+      const spot = new THREE.SpotLight(0xffdfae, 95, 19, 0.62, 0.85, 1.7)
+      spot.position.set(side * (W / 2 - 3.6), H - 0.7, z)
+      spot.target.position.set(side * (W / 2 - 0.2), 2.9, z)
+      scene.add(spot); scene.add(spot.target)
+    }))
 
     // benches + flower pedestals (also simple colliders)
     const colliders = []
@@ -757,6 +1068,16 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     const plaque = new THREE.Mesh(new THREE.PlaneGeometry(8.1, 5.05),
       new THREE.MeshStandardMaterial({ map: collectionPlaqueTexture(), roughness: 0.55 }))
     plaque.position.z = 0.17; plaqueGrp.add(plaque)
+    const plaqueShine = new THREE.Mesh(new THREE.PlaneGeometry(8.1, 5.05),
+      new THREE.MeshBasicMaterial({
+        map: glassTexture(), transparent: true, opacity: 0.4, depthWrite: false,
+      }))
+    plaqueShine.position.z = 0.19; plaqueGrp.add(plaqueShine)
+    ;[-4.18, 4.18].forEach((x) => {
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 5.4, 0.36),
+        mat(0xffd98a, { metalness: 0.92, roughness: 0.16, envMapIntensity: 1.35 }))
+      edge.position.set(x, 0, 0); plaqueGrp.add(edge)
+    })
     ;[-3.4, 3.4].forEach((x) => {
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 1.6, 10), goldM)
       leg.position.set(x, -3.4, 0); plaqueGrp.add(leg)
@@ -794,7 +1115,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     for (let k = 0; k < 14; k++) {
       const a = (k / 14) * Math.PI * 2
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8),
-        mat(0xffe9b0, { emissive: 0xffc95e, emissiveIntensity: 1.8 }))
+        mat(0xffe9b0, { emissive: 0xffc95e, emissiveIntensity: 2.4 }))
       bulb.position.set(Math.cos(a) * 2.9, 3.4 + Math.sin(a) * 2.9, 0.12)
       arch.add(bulb)
     }
@@ -898,12 +1219,23 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       const greens = [0x4a9a5b, 0x66bb7a, 0x3d8a4e]
       for (let k = 0; k < (big ? 7 : 4); k++) {
         const leaf = new THREE.Mesh(new THREE.SphereGeometry((big ? .85 : .55) - k * .05, 12, 10),
-          mat(greens[k % 3], { roughness: .9 }))
+          mat(greens[k % 3], { roughness: .82 }))
         const a = k * 2.4
         leaf.position.set(x + Math.cos(a) * .35, 1.25 + k * .22, z + Math.sin(a) * .35)
+        leaf.scale.set(1, 0.78, 1)
         scene.add(leaf)
       }
-      for (let k = 0; k < 6; k++) {
+      // alag-alag patte (ellipsoid, ghumaye hue) + tehniyan
+      for (let k = 0; k < (big ? 10 : 6); k++) {
+        const a = k * 2.39, r = 0.45 + (k % 4) * 0.16
+        const lf = new THREE.Mesh(new THREE.SphereGeometry(0.21, 8, 6),
+          mat(greens[k % 3], { roughness: 0.75 }))
+        lf.scale.set(0.45, 0.16, 1.35)
+        lf.position.set(x + Math.cos(a) * r, 1.15 + (k % 5) * 0.24, z + Math.sin(a) * r)
+        lf.rotation.set(0.5 + (k % 3) * 0.22, -a, 0.25)
+        scene.add(lf)
+      }
+      for (let k = 0; k < 4; k++) {
         const fl = new THREE.Mesh(new THREE.SphereGeometry(.14, 8, 8),
           mat([0xff8fbf, 0xfff1a8, 0xff6fa5][k % 3], { roughness: .6 }))
         const a = k * 1.05
@@ -921,9 +1253,27 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     // fountain
     const basin = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.5, .8, 28), pillarM)
     basin.position.set(8, .4, -21); scene.add(basin)
-    const water = new THREE.Mesh(new THREE.CircleGeometry(2.05, 28),
-      new THREE.MeshStandardMaterial({ color: 0x7fd4ff, roughness: .15, metalness: .1, transparent: true, opacity: .9 }))
+    const water = new THREE.Mesh(new THREE.CircleGeometry(2.05, 36),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x6fcdf5, roughness: .06, metalness: .05, transparent: true, opacity: .88,
+        envMapIntensity: 1.6, clearcoat: 0.7, clearcoatRoughness: 0.15,
+      }))
     water.rotation.x = -Math.PI / 2; water.position.set(8, .82, -21); scene.add(water)
+    const dropCount = 130
+    const dropPos = new Float32Array(dropCount * 3)
+    for (let k = 0; k < dropCount; k++) {
+      const a = Math.random() * Math.PI * 2, r = 0.25 + Math.random() * 1.5
+      dropPos[k * 3] = 8 + Math.cos(a) * r
+      dropPos[k * 3 + 1] = 0.9 + Math.random() * 1.9
+      dropPos[k * 3 + 2] = -21 + Math.sin(a) * r
+    }
+    const dropGeo = new THREE.BufferGeometry()
+    dropGeo.setAttribute('position', new THREE.BufferAttribute(dropPos, 3))
+    const droplets = new THREE.Points(dropGeo, new THREE.PointsMaterial({
+      color: 0xbfeaff, size: 0.075, map: glowTexture(), transparent: true,
+      opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending,
+    }))
+    scene.add(droplets)
     const fCol = new THREE.Mesh(new THREE.CylinderGeometry(.22, .34, 1.7, 12), pillarM)
     fCol.position.set(8, 1.6, -21); scene.add(fCol)
     const fHeart = new THREE.Mesh(heartGeometry(.85),
@@ -931,15 +1281,23 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     fHeart.position.set(8, 2.9, -21); scene.add(fHeart)
     colliders.push({ x: 8, z: -21, r: 2.9 })
     // string lights across garden + propose hall
+    const bulbGlowPos = []
     ;[-14, -21, -28, -38, -45].forEach((z) => {
       for (let k = 0; k <= 12; k++) {
         const x = -13 + k * (26 / 12)
         const y = 7.6 - Math.sin((k / 12) * Math.PI) * 1.1
         const bulb = new THREE.Mesh(new THREE.SphereGeometry(.13, 8, 8),
-          mat(0xffe9b0, { emissive: 0xffc95e, emissiveIntensity: 1.9 }))
+          mat(0xffe9b0, { emissive: 0xffc95e, emissiveIntensity: 2.4 }))
         bulb.position.set(x, y, z); scene.add(bulb)
+        bulbGlowPos.push(x, y, z)
       }
     })
+    const bulbGlowGeo = new THREE.BufferGeometry()
+    bulbGlowGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bulbGlowPos), 3))
+    scene.add(new THREE.Points(bulbGlowGeo, new THREE.PointsMaterial({
+      color: 0xffd9a0, size: 0.85, map: glowTexture(), transparent: true,
+      opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending,
+    })))
     // propose hall flower rows
     ;[-5.6, 5.6].forEach((x) => [-36, -40, -44].forEach((z) => plantAt(x, z)))
 
@@ -963,9 +1321,25 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     const petalGeo = new THREE.BufferGeometry()
     petalGeo.setAttribute('position', new THREE.BufferAttribute(petalPos, 3))
     const petals = new THREE.Points(petalGeo, new THREE.PointsMaterial({
-      color: 0xffb3d3, size: 0.16, transparent: true, opacity: 0.85, depthWrite: false,
+      color: 0xffb3d3, size: 0.24, map: glowTexture(), transparent: true,
+      opacity: 0.75, depthWrite: false,
     }))
     scene.add(petals)
+    // hawa me tairti sunehri dhool (dust motes) — roshni me chamakti hai
+    const dustCount = 240
+    const dustPos = new Float32Array(dustCount * 3)
+    for (let k = 0; k < dustCount; k++) {
+      dustPos[k * 3] = (Math.random() - 0.5) * (W - 5)
+      dustPos[k * 3 + 1] = 0.4 + Math.random() * 6.5
+      dustPos[k * 3 + 2] = (Math.random() - 0.5) * (D - 6)
+    }
+    const dustGeo = new THREE.BufferGeometry()
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3))
+    const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({
+      color: 0xffe2b0, size: 0.09, map: glowTexture(), transparent: true,
+      opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending,
+    }))
+    scene.add(dust)
 
     // characters
     const player = buildCharacter(gender, cfg.name || 'You')
@@ -1004,8 +1378,28 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.055),
       mat(0xffffff, { emissive: 0xcfe8ff, emissiveIntensity: 1.4, roughness: 0.1, metalness: 0.3 }))
     gem.position.set(0, 0.325, 0.01); ring.add(gem)
-    const sparkle = new THREE.PointLight(0xfff0c0, 3.5, 3.2, 2)
+    const sparkle = new THREE.PointLight(0xfff0c0, 2.0, 2.6, 2)
     sparkle.position.set(0, 0.45, 0.15); ring.add(sparkle)
+    const gemGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTexture(), transparent: true, opacity: 0.9,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }))
+    gemGlow.scale.setScalar(0.34); gemGlow.position.set(0, 0.34, 0.05); ring.add(gemGlow)
+    const sparkCount = 30
+    const sparkPos = new Float32Array(sparkCount * 3)
+    for (let k = 0; k < sparkCount; k++) {
+      const a = Math.random() * Math.PI * 2, r = 0.12 + Math.random() * 0.3
+      sparkPos[k * 3] = Math.cos(a) * r
+      sparkPos[k * 3 + 1] = 0.3 + (Math.random() - 0.5) * 0.4
+      sparkPos[k * 3 + 2] = Math.sin(a) * r
+    }
+    const sparkGeo = new THREE.BufferGeometry()
+    sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3))
+    const ringSparks = new THREE.Points(sparkGeo, new THREE.PointsMaterial({
+      color: 0xfff3c0, size: 0.045, map: glowTexture(), transparent: true,
+      opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending,
+    }))
+    ring.add(ringSparks)
     ring.visible = false
     scene.add(ring)
 
@@ -1036,7 +1430,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       fromP: new THREE.Vector3(), fromC: new THREE.Vector3(),
       bubbleIdx: 0, bubbleCd: 6, near: false,
       carrying: false, holding: false, hugT: 0, hugHeartCd: 0, roomId: 'lobby', carryHeartCd: 0,
-      camYaw: 0, camPitch: 0.4, camYawT: 0, camPitchT: 0.4, dragging: false,
+      camYaw: 0, camPitch: 0.4, camYawT: 0, camPitchT: 0.4, camDist: 5.45, dragging: false, frameMs: 16,
     }
     api.current.toggleCarry = () => {
       if (S.stage !== 'walk' || S.hugT > 0) return
@@ -1102,9 +1496,25 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     api.current.teleport = (z) => {
       player.group.position.set(0, 0, z); player.heading = Math.PI
       companion.group.position.set(1.4, 0, z + 0.6)
-      S.camYaw = S.camYawT = 0; S.camPitch = S.camPitchT = 0.4
+      S.camYaw = S.camYawT = 0; S.camPitch = S.camPitchT = 0.4; S.camDist = 5.45
       camPos.set(0, 5.9, z + 7.3)
     }
+    api.current.setCamera = (yaw, pitch, dist) => {
+      S.camYaw = S.camYawT = yaw
+      if (pitch !== undefined) S.camPitch = S.camPitchT = pitch
+      if (dist !== undefined) S.camDist = dist
+      const cp = Math.cos(S.camPitch)
+      camPos.set(
+        player.group.position.x + Math.sin(yaw) * cp * S.camDist,
+        Math.max(0.7, 1.7 + Math.sin(S.camPitch) * S.camDist),
+        player.group.position.z + Math.cos(yaw) * cp * S.camDist)
+    }
+    api.current.perf = () => ({
+      fps: S.frameMs > 0 ? Math.round(1000 / S.frameMs) : 0,
+      frameMs: Math.round(S.frameMs * 10) / 10,
+      drawCalls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+    })
     api.current.cameraState = () => ({
       yaw: S.camYaw, pitch: S.camPitch,
       px: player.group.position.x, pz: player.group.position.z,
@@ -1165,6 +1575,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     const tick = () => {
       raf = requestAnimationFrame(tick)
       const rawDt = clock.getDelta()
+      S.frameMs = S.frameMs * 0.92 + Math.min(rawDt * 1000, 100) * 0.08
       const dt = Math.min(rawDt, 0.05)
       const t = clock.elapsedTime
       const P = player.group.position
@@ -1450,9 +1861,52 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       // pakde hue haathon ke beech dil
       joinedHeart.visible = S.stage === 'walk' && S.holding
       if (joinedHeart.visible) {
-        joinedHeart.position.set((P.x + C.x) / 2, 1.02 + Math.sin(t * 3) * 0.05, (P.z + C.z) / 2)
+        joinedHeart.position.set((P.x + C.x) / 2, 0.98 + Math.sin(t * 3) * 0.04, (P.z + C.z) / 2)
         joinedHeart.rotation.y = t * 2.2
-        joinedHeart.scale.setScalar(1.35 + Math.sin(t * 4) * 0.18)
+        joinedHeart.scale.setScalar(0.85 + Math.sin(t * 4) * 0.12)
+      }
+
+      // key light character ke saath chale taaki shadow hamesha crisp rahe
+      sun.position.set(P.x + 9, 15, P.z + 7)
+      sun.target.position.set(P.x, 0, P.z)
+      // rim light camera ke opposite se — kinare chamkein, character background se alag dikhe
+      const camDirX = Math.sin(S.camYaw), camDirZ = Math.cos(S.camYaw)
+      rim.position.set(P.x - camDirX * 7, 4.6, P.z - camDirZ * 7)
+      rim.target.position.set(P.x, 1.5, P.z)
+      charKey.position.set(P.x + camDirX * 3.2, 3.1, P.z + camDirZ * 3.2)
+      // fountain shimmer + girti boondein
+      water.material.opacity = 0.82 + Math.sin(t * 3.1) * 0.08
+      water.scale.setScalar(1 + Math.sin(t * 2.2) * 0.012)
+      const dp = dropGeo.attributes.position
+      for (let k = 0; k < dropCount; k++) {
+        let y = dp.getY(k) - dt * (1.5 + (k % 5) * 0.22)
+        if (y < 0.86) y = 2.75
+        dp.setY(k, y)
+      }
+      dp.needsUpdate = true
+      dust.rotation.y = Math.sin(t * 0.05) * 0.02
+      dust.position.y = Math.sin(t * 0.4) * 0.12
+      if (ring.visible) {
+        ringSparks.rotation.y = t * 2.6
+        ringSparks.material.opacity = 0.65 + Math.sin(t * 7) * 0.35
+        gemGlow.material.opacity = 0.45 + Math.sin(t * 5.2) * 0.2
+        gem.rotation.y = t * 1.8
+      }
+      // palak jhapakna + saathi ko dekhna (idle / haath pakde hue)
+      for (const [ch, other] of [[player, companion], [companion, player]]) {
+        const cyc = (t + ch.blinkOff) % 3.7
+        const lid = cyc < 0.13 ? Math.sin((cyc / 0.13) * Math.PI) : 0
+        ch.eyes.forEach((e) => { e.scale.y = 1 - lid * 0.88 })
+        const wantLook = S.stage !== 'walk' || S.holding || S.hugT > 0 || S.carrying || pSpeed < 0.2
+        let targetYaw = 0
+        if (wantLook && !S.carrying) {
+          const dx = other.group.position.x - ch.group.position.x
+          const dz = other.group.position.z - ch.group.position.z
+          let d = Math.atan2(dx, dz) - ch.heading
+          d = Math.atan2(Math.sin(d), Math.cos(d))
+          targetYaw = THREE.MathUtils.clamp(d, -0.65, 0.65)
+        }
+        ch.head.rotation.y += (targetYaw - ch.head.rotation.y) * (1 - Math.exp(-dt * 4))
       }
 
       // ambient animation
@@ -1487,7 +1941,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
         const ck = 1 - Math.exp(-dt * 9)
         S.camYaw = lerpAngle(S.camYaw, S.camYawT, ck)
         S.camPitch += (S.camPitchT - S.camPitch) * ck
-        const dist = 6.6
+        const dist = S.camDist
         const cp = Math.cos(S.camPitch), sp = Math.sin(S.camPitch)
         desired = new THREE.Vector3(
           P.x + Math.sin(S.camYaw) * cp * dist,
@@ -1496,11 +1950,11 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
         desired.x = THREE.MathUtils.clamp(desired.x, -W / 2 + 1.0, W / 2 - 1.0)
         desired.z = THREE.MathUtils.clamp(desired.z, -D / 2 + 1.0, D / 2 - 0.7)
         desired.y = Math.min(desired.y, H - 0.6)
-        look = new THREE.Vector3(P.x, 1.55, P.z)
+        look = new THREE.Vector3(P.x, 1.42, P.z)
       } else {
         // side view jaisa reference me hai: dono + peeche badi screen
-        desired = new THREE.Vector3(5.6 + Math.sin(t * 0.22) * 0.5, 2.15, -44.6)
-        look = new THREE.Vector3(-0.1, 1.25, -49.3)
+        desired = new THREE.Vector3(4.65 + Math.sin(t * 0.18) * 0.42, 1.92, -45.1)
+        look = new THREE.Vector3(-0.12, 1.12, -49.3)
       }
       camPos.lerp(desired, 1 - Math.exp(-dt * (S.stage === 'walk' ? 3.2 : 1.6)))
       camera.position.copy(camPos)
