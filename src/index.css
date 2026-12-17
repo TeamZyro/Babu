@@ -564,3 +564,42 @@ button:focus-visible, input:focus-visible { outline:3px solid #b57edc; outline-o
   .account-heart { font-size:1.5rem; }
   .account-copy { margin:.4rem 0 .6rem; }
 }
+
+/* ===== entry flow: login page -> dashboard -> creator ===== */
+.flow-page { min-height:100svh; box-sizing:border-box; display:flex; align-items:flex-start; justify-content:center; }
+.flow-card { width:100%; max-width:30rem; margin:auto 0; }
+.flow-dashboard { max-width:44rem; text-align:left; }
+.flow-dashboard h1, .flow-dashboard .flow-section { text-align:left; }
+.flow-head { display:flex; align-items:flex-start; justify-content:space-between; gap:.8rem; flex-wrap:wrap; }
+.flow-section { font-size:1.35rem; margin:1.6rem 0 .2rem; }
+.flow-guest { margin-top:1.1rem; font-size:.92rem; }
+.flow-guest a { color:#c2185b; font-weight:700; text-decoration:none; }
+.flow-guest a:hover { text-decoration:underline; }
+.type-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr)); gap:.8rem; margin-top:.8rem; }
+.type-card { display:flex; flex-direction:column; align-items:flex-start; gap:.35rem; text-align:left;
+  padding:1.05rem 1rem; border-radius:18px; border:2px solid #f2a9c9; cursor:pointer; font:inherit;
+  color:var(--plum); background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(255,228,239,.9));
+  box-shadow:0 8px 22px rgba(194,24,91,.12); transition:transform .15s ease, box-shadow .15s ease; box-sizing:border-box; }
+.type-card:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 12px 26px rgba(194,24,91,.2); }
+.type-card b { font-size:1.08rem; }
+.type-card small { line-height:1.45; opacity:.82; }
+.type-emoji { font-size:1.9rem; line-height:1; }
+.type-cta { margin-top:auto; font-weight:800; color:#c2185b; }
+.type-soon { opacity:.55; cursor:not-allowed; border-color:#e5d5de; background:rgba(255,255,255,.6); box-shadow:none; }
+.type-badge { margin-top:auto; font-size:.78rem; font-weight:800; color:#8a5a74;
+  background:#f6e3ee; border-radius:999px; padding:.22rem .65rem; }
+.draft-wrap { text-align:left; }
+@media (max-width:480px) {
+  .type-grid { grid-template-columns:1fr; }
+  .flow-card { padding:1.2rem .95rem 1.4rem; }
+}
+@media (max-height:520px) {
+  .flow-page { padding-top:.6rem; padding-bottom:1.2rem; }
+  .flow-card { margin:0; }
+  .type-card { padding:.8rem .85rem; }
+}
+.type-art { width:calc(100% + 2rem); margin:-1.05rem -1rem .35rem; height:auto; aspect-ratio:32/15; display:block;
+  border-radius:16px 16px 0 0; object-fit:cover; }
+.type-art-soon { display:grid; place-items:center; }
+.type-art-soon span { font-size:3rem; filter:drop-shadow(0 6px 10px rgba(60,20,45,.25)); }
+.type-card { overflow:hidden; }

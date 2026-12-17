@@ -1,9 +1,10 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Heart as HeartIcon } from 'lucide-react'
 import cfg, { applyDesign } from './config'
-import { parseRoute, apiUrl, createLink } from './routing'
+import { parseRoute, apiUrl, appPath } from './routing'
 import { Creator } from './creator'
+import { useAccount, LoginPage, DashboardPage } from './account'
 import { startMusic, startUploadMusic, toggleMusic } from './automusic'
 import { Fliers, Starfield, TapHearts } from './decor'
 import { Gate, Hero, Gallery, Letters, Reasons, Gift, Countdown, Final, Floaters } from './components'
@@ -23,7 +24,36 @@ const STEPS = [
 ]
 
 export default function App() {
-  const [route] = useState(() => parseRoute())
+  const [route, setRoute] = useState(() => parseRoute())
+  const [editingDraft, setEditingDraft] = useState(null) // { id, design } from dashboard
+  const account = useAccount(route.basePath, route.mode !== 'recipient')
+
+  const navigate = useCallback((suffix, { replace = false } = {}) => {
+    const url = appPath(route.basePath, suffix)
+    if (replace) window.history.replaceState(null, '', url)
+    else window.history.pushState(null, '', url)
+    setRoute(parseRoute())
+    window.scrollTo({ top: 0 })
+  }, [route.basePath])
+
+  useEffect(() => {
+    const onPop = () => setRoute(parseRoute())
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
+  // Entry flow: / -> dashboard (signed in) or login page (signed out);
+  // /dashboard and /create need login (creator also allows ?guest=1).
+  useEffect(() => {
+    if (route.mode === 'recipient' || !account.ready) return
+    if (route.mode === 'home') {
+      navigate(account.user ? '/dashboard' : '/login', { replace: true })
+    } else if (route.mode === 'dashboard' && !account.user) {
+      navigate('/login', { replace: true })
+    } else if (route.mode === 'creator' && !account.user && !route.guest) {
+      navigate('/login', { replace: true })
+    }
+  }, [route.mode, route.guest, account.ready, account.user, navigate])
   // recipient links must load their design before the journey renders
   const [designState, setDesignState] = useState(route.mode === 'recipient' ? 'loading' : 'ready')
   const [unlocked, setUnlocked] = useState(false)
@@ -72,8 +102,44 @@ export default function App() {
     }
   }, [route.mode, designState])
 
-  if (route.mode === 'creator' || route.mode === 'home') {
-    return <><Creator basePath={route.basePath} /><TapHearts /></>
+  if (route.mode !== 'recipient') {
+    if (!account.ready || route.mode === 'home'
+      || (route.mode === 'dashboard' && !account.user)
+      || (route.mode === 'creator' && !account.user && !route.guest)) {
+      return (
+        <div className="gate">
+          <Floaters n={18} />
+          <div className="gate-card glass">
+            <div className="big-heart" style={{ display: 'inline-block' }}><HeartIcon /></div>
+            <h1 style={{ fontSize: '1.6rem' }}>Opening… 💖</h1>
+          </div>
+          <TapHearts />
+        </div>
+      )
+    }
+    if (route.mode === 'login') {
+      return <><LoginPage account={account} basePath={route.basePath} navigate={navigate} /><TapHearts /></>
+    }
+    if (route.mode === 'dashboard') {
+      return (
+        <>
+          <DashboardPage account={account} basePath={route.basePath} navigate={navigate}
+            onCreate={() => { setEditingDraft(null); navigate('/create') }}
+            onOpenDraft={(draft) => {
+              setEditingDraft({ id: draft.id, design: draft.content?.design })
+              navigate('/create')
+            }} />
+          <TapHearts />
+        </>
+      )
+    }
+    return (
+      <>
+        <Creator key={editingDraft?.id || 'new'} basePath={route.basePath} account={account}
+          navigate={navigate} initialDraft={editingDraft} />
+        <TapHearts />
+      </>
+    )
   }
   if (designState !== 'ready') {
     return (
@@ -90,7 +156,7 @@ export default function App() {
             <><h1 style={{ fontSize: '1.8rem' }}>We couldn't find this link 🥺</h1>
             <p>This link may be wrong or old. Please ask the person who sent it for a new link.</p>
             <a className="btn" style={{ textDecoration: 'none', display: 'inline-block', marginTop: '.6rem' }}
-              href={createLink(route.basePath)}>Create your own link 💌</a></>
+              href={appPath(route.basePath, '/')}>Create your own link 💌</a></>
           )}
           {designState === 'error' && (
             <><h1 style={{ fontSize: '1.8rem' }}>Something went wrong 😢</h1>
@@ -120,7 +186,7 @@ export default function App() {
     <>
       <AnimatePresence>{!unlocked && (
         <Gate key="gate" onUnlock={() => { if (cfg.musicFile) startUploadMusic(cfg.musicFile, cfg.musicPreset); else startMusic(cfg.musicPreset); setUnlocked(true) }}
-          createHref={route.mode === 'home' ? createLink(route.basePath) : null} />
+          createHref={null} />
       )}</AnimatePresence>
       {unlocked && (
         <>

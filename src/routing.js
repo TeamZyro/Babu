@@ -1,6 +1,13 @@
 // Routing that works both at the domain root (/) and under a hosting
 // path prefix (e.g. AoiNetwork: /harshmanjjhi/babu, /harshmanjjhi/babu/s/abc123).
 // We only look at the suffix of the pathname, never assume a fixed base.
+//
+// Entry flow:
+//   /            -> signed in: Dashboard, signed out: Login page
+//   /login       -> separate login page
+//   /dashboard   -> type cards (Love Museum Link, coming-soon types) + drafts
+//   /create      -> Love Museum creator (login, or ?guest=1 guest mode)
+//   /s/<id>      -> recipient surprise, public, no login
 
 export function parseRoute(loc = window.location) {
   const path = loc.pathname.replace(/\/+$/, '') || '/'
@@ -10,14 +17,21 @@ export function parseRoute(loc = window.location) {
   if (share) {
     return { mode: 'recipient', id: share[1], basePath: path.slice(0, share.index) }
   }
-  const create = path.match(/\/create$/)
-  if (create) {
-    return { mode: 'creator', basePath: path.slice(0, create.index) }
+  for (const [suffix, mode] of [['/create', 'creator'], ['/login', 'login'], ['/dashboard', 'dashboard']]) {
+    if (path.endsWith(suffix)) {
+      return { mode, guest: search.get('guest') === '1', basePath: path.slice(0, -suffix.length) }
+    }
   }
   if (search.has('create')) {
-    return { mode: 'creator', basePath: path === '/' ? '' : path }
+    return { mode: 'creator', guest: search.get('guest') === '1', basePath: path === '/' ? '' : path }
   }
   return { mode: 'home', basePath: path === '/' ? '' : path }
+}
+
+// Path for an app page under the hosting prefix, e.g.
+// appPath('/harshmanjjhi/babu', '/dashboard') -> '/harshmanjjhi/babu/dashboard'
+export function appPath(basePath, suffix = '') {
+  return `${basePath || ''}${suffix}` || '/'
 }
 
 // Relative-to-base API URL, e.g. '' + '/api/pages' or
@@ -31,5 +45,5 @@ export function shareLink(basePath, id) {
 }
 
 export function createLink(basePath) {
-  return `${basePath}/create`
+  return appPath(basePath, '/create')
 }

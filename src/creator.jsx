@@ -5,7 +5,7 @@ import { apiUrl, shareLink } from './routing'
 import { Floaters } from './components'
 import { Fliers, Starfield } from './decor'
 import { MUSIC_PRESETS, startMusic, startUploadMusic, stopMusic } from './automusic'
-import { useAccount, AccountBar, LoginModal, DraftsDashboard, saveDraft } from './account'
+import { AccountBar, saveDraft } from './account'
 
 const MAX_PHOTOS = 10
 const MAX_LETTERS = 10
@@ -44,7 +44,7 @@ function compressPhoto(file) {
   })
 }
 
-export function Creator({ basePath }) {
+export function Creator({ basePath, account, navigate, initialDraft }) {
   const [name, setName] = useState('')
   const [creatorName, setCreatorName] = useState('')
   const [password, setPassword] = useState('')
@@ -66,10 +66,7 @@ export function Creator({ basePath }) {
   const [photoBusy, setPhotoBusy] = useState(false)
   const [result, setResult] = useState(null) // { link, storage }
   const [copied, setCopied] = useState(false)
-  const account = useAccount(basePath)
-  const [showLogin, setShowLogin] = useState(false)
-  const [showDrafts, setShowDrafts] = useState(false)
-  const [editingDraftId, setEditingDraftId] = useState(null)
+  const [editingDraftId, setEditingDraftId] = useState(initialDraft?.id || null)
   const [draftMsg, setDraftMsg] = useState('')
   const [draftBusy, setDraftBusy] = useState(false)
   const fileRef = useRef(null)
@@ -197,6 +194,16 @@ export function Creator({ basePath }) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  // Draft opened from the dashboard arrives prefilled
+  const loadedDraftRef = useRef(false)
+  useEffect(() => {
+    if (initialDraft?.design && !loadedDraftRef.current) {
+      loadedDraftRef.current = true
+      loadDesign(initialDraft.design)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const saveCurrentDraft = async () => {
     setError(''); setDraftMsg(''); setDraftBusy(true)
     try {
@@ -277,7 +284,10 @@ export function Creator({ basePath }) {
       <Floaters n={16} />
       <Fliers n={3} />
       <form className="creator-card glass" onSubmit={generate} noValidate>
-        <a className="creator-back" href={basePath || '/'}><ArrowLeft size={16} /> Back</a>
+        <a className="creator-back" href={account.user ? `${basePath}/dashboard` : `${basePath}/login`}
+          onClick={(e) => { e.preventDefault(); navigate(account.user ? '/dashboard' : '/login') }}>
+          <ArrowLeft size={16} /> {account.user ? 'Dashboard' : 'Log in'}
+        </a>
         <div className="big-heart" style={{ display: 'inline-block' }}><Heart /></div>
         <h1 style={{ fontSize: '2rem' }}>Create Your Love Link 💌</h1>
         <p className="sub" style={{ marginBottom: '1.2rem' }}>
@@ -285,9 +295,7 @@ export function Creator({ basePath }) {
           Whoever you send it to will get the full surprise, with scratch photos, letters and a 3D museum.
         </p>
 
-        <AccountBar account={account}
-          onLogin={() => setShowLogin(true)}
-          onDrafts={() => setShowDrafts(true)} />
+        <AccountBar account={account} navigate={navigate} />
         {account.user && editingDraftId && (
           <p className="account-note" role="status">✏️ You are editing a draft — tap "Save draft" below to save your changes.</p>
         )}
@@ -490,16 +498,6 @@ export function Creator({ basePath }) {
           </div>
         )}
       </form>
-      {showLogin && (
-        <LoginModal account={account} basePath={basePath} onClose={() => setShowLogin(false)} />
-      )}
-      {showDrafts && account.user && (
-        <DraftsDashboard account={account} basePath={basePath}
-          currentDesign={buildDesign}
-          onEditing={setEditingDraftId}
-          onOpen={(draft) => { loadDesign(draft.content?.design); setShowDrafts(false) }}
-          onClose={() => setShowDrafts(false)} />
-      )}
     </div>
   )
 }

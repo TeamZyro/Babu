@@ -1,7 +1,7 @@
-// Optional Supabase account layer for the Creator (feature branch ka
-// login/dashboard, live site ke tareeke se joda hua).
+// Supabase account layer: separate Login page first, then Dashboard
+// (type cards + drafts), then the Creator. Recipient links stay public.
 //
-// - Guest creator bilkul pehle jaisa chalta hai; login sirf drafts ke liye hai.
+// - Guest creator still works via the small "Continue as guest" link.
 // - Runtime config server se aata hai: GET <base>/api/config ->
 //   { supabaseUrl, supabaseAnonKey } (env SUPABASE_URL / SUPABASE_ANON_KEY,
 //   publishable key public-safe hai, service-role kabhi nahi).
@@ -11,22 +11,27 @@
 //   content = { design, publishedId, publishedLink } — design wahi JSON hai
 //   jo Creator banata hai aur jo /api/pages publish karta hai.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { apiUrl, shareLink } from './routing'
+import { apiUrl, shareLink, appPath } from './routing'
+import { Fliers, Starfield } from './decor'
+import { Floaters } from './components'
 
 const SETUP_MSG = 'Login is still being set up — you can still create a link without logging in 💖'
 
 function redirectUrl(basePath) {
-  // OAuth ke baad wapas Creator par (hosting prefix ke saath bhi sahi)
-  return `${window.location.origin}${basePath || ''}/`
+  // After OAuth / email confirmation, land on the Dashboard
+  // (hosting prefix ke saath bhi sahi). Supabase redirect allowlist
+  // me <site>/** hona chahiye.
+  return `${window.location.origin}${appPath(basePath, '/dashboard')}`
 }
 
-export function useAccount(basePath) {
+export function useAccount(basePath, enabled = true) {
   const [ready, setReady] = useState(false) // config fetch ho gaya
   const [configured, setConfigured] = useState(false)
   const [user, setUser] = useState(null)
   const clientRef = useRef(null)
 
   useEffect(() => {
+    if (!enabled) { setReady(true); return }
     let alive = true
     let unsub = null
     ;(async () => {
@@ -57,7 +62,7 @@ export function useAccount(basePath) {
       }
     })()
     return () => { alive = false; if (unsub) unsub() }
-  }, [basePath])
+  }, [basePath, enabled])
 
   const signOut = useCallback(async () => {
     try { await clientRef.current?.auth.signOut() } catch { /* ignore */ }
@@ -70,26 +75,27 @@ export function useAccount(basePath) {
 const displayName = (user) =>
   user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email || 'Account'
 
-export function AccountBar({ account, onLogin, onDrafts }) {
-  const { ready, user, signOut } = account
+export function AccountBar({ account, navigate }) {
+  const { user, signOut } = account
+  const out = async () => { await signOut(); navigate('/login') }
   return (
     <div className="account-bar" data-testid="account-bar">
       {user ? (
         <>
           <span className="account-who" title={user.email || ''}>👋 {displayName(user)}</span>
           <span className="account-actions">
-            <button type="button" className="btn btn-ghost account-btn" onClick={onDrafts}>
+            <button type="button" className="btn btn-ghost account-btn" onClick={() => navigate('/dashboard')}>
               📁 My drafts
             </button>
-            <button type="button" className="btn btn-ghost account-btn" onClick={signOut}>
+            <button type="button" className="btn btn-ghost account-btn" onClick={out}>
               Sign out
             </button>
           </span>
         </>
       ) : (
         <>
-          <span className="account-who">Guest mode — works without logging in</span>
-          <button type="button" className="btn btn-ghost account-btn" onClick={onLogin} disabled={!ready}>
+          <span className="account-who">Guest mode — drafts cannot be saved</span>
+          <button type="button" className="btn btn-ghost account-btn" onClick={() => navigate('/login')}>
             🔐 Log in
           </button>
         </>
@@ -98,7 +104,19 @@ export function AccountBar({ account, onLogin, onDrafts }) {
   )
 }
 
-export function LoginModal({ account, basePath, onClose }) {
+function PageShell({ children }) {
+  return (
+    <div className="creator flow-page">
+      <Starfield />
+      <Floaters n={16} />
+      <Fliers n={3} />
+      {children}
+    </div>
+  )
+}
+
+// Separate full login page — the first thing a signed-out visitor sees.
+export function LoginPage({ account, basePath, navigate }) {
   const [mode, setMode] = useState('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -107,6 +125,11 @@ export function LoginModal({ account, basePath, onClose }) {
   const [message, setMessage] = useState('')
 
   const client = () => account.client.current
+
+  // Already signed in (or just signed in) -> straight to the dashboard
+  useEffect(() => {
+    if (account.ready && account.user) navigate('/dashboard', { replace: true })
+  }, [account.ready, account.user, navigate])
 
   const google = async () => {
     if (!account.configured || !client()) { setMessage(account.setupMsg); return }
@@ -131,11 +154,11 @@ export function LoginModal({ account, basePath, onClose }) {
         if (err) throw err
         if (!data.session) {
           setMessage('Your account is ready! A confirmation link should have been sent to your email — open it, then log in. 💌')
-        } else onClose()
+        } else navigate('/dashboard', { replace: true })
       } else {
         const { error: err } = await client().auth.signInWithPassword({ email: email.trim(), password })
         if (err) throw err
-        onClose()
+        navigate('/dashboard', { replace: true })
       }
     } catch (err) {
       setError(err?.message || 'Something went wrong. Please try again.')
@@ -145,16 +168,15 @@ export function LoginModal({ account, basePath, onClose }) {
   }
 
   return (
-    <div className="account-overlay" role="dialog" aria-modal="true" aria-label="Login"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="account-modal glass">
-        <button type="button" className="account-close" aria-label="Close" onClick={onClose}>✕</button>
+    <PageShell>
+      <div className="creator-card glass flow-card">
         <div className="account-heart">💖</div>
-        <h2 style={{ fontSize: '1.7rem' }}>{mode === 'signup' ? 'Create account' : 'Welcome back'}</h2>
+        <h1 style={{ fontSize: '2rem' }}>Make Your Love Link 💌</h1>
         <p className="account-copy">
-          Logging in keeps your drafts saved — you can open a half-finished design later
-          and complete it. You can still create a link without logging in.
+          Log in to reach your dashboard — create surprise links, keep your
+          drafts saved, and publish them whenever you are ready.
         </p>
+        <h2 style={{ fontSize: '1.4rem' }}>{mode === 'signup' ? 'Create account' : 'Welcome back'}</h2>
         {!account.configured && account.ready && (
           <p className="account-note" role="status">{account.setupMsg}</p>
         )}
@@ -186,8 +208,158 @@ export function LoginModal({ account, basePath, onClose }) {
             {mode === 'signup' ? 'Log in' : 'Create account'}
           </button>
         </p>
+        <p className="flow-guest">
+          <a href={appPath(basePath, '/create?guest=1')}
+            onClick={(e) => { e.preventDefault(); navigate('/create?guest=1') }}>
+            Continue as guest →
+          </a>
+        </p>
       </div>
+    </PageShell>
+  )
+}
+
+
+// Card-top picture for the Love Museum type: inline SVG museum scene
+// (gallery frames, spotlights, couple holding hands, heart) — no
+// external/binary asset, snapshot-push safe.
+function MuseumCardArt() {
+  return (
+    <svg className="type-art" viewBox="0 0 320 150" role="img"
+      aria-label="A couple holding hands in a photo museum" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="museumWall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#3b2b3f" />
+          <stop offset="1" stopColor="#6d3a5c" />
+        </linearGradient>
+        <linearGradient id="museumFloor" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#f7d9e6" />
+          <stop offset="1" stopColor="#e58bb4" />
+        </linearGradient>
+        <radialGradient id="spotGlow" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stopColor="#fff3c4" stopOpacity=".95" />
+          <stop offset="1" stopColor="#fff3c4" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="320" height="112" fill="url(#museumWall)" />
+      <rect y="112" width="320" height="38" fill="url(#museumFloor)" />
+      {/* spotlights */}
+      {[52, 160, 268].map((x) => (
+        <g key={x}>
+          <polygon points={`${x - 5},4 ${x + 5},4 ${x + 34},112 ${x - 34},112`} fill="#ffe9a8" opacity=".16" />
+          <ellipse cx={x} cy="112" rx="34" ry="7" fill="url(#spotGlow)" />
+          <rect x={x - 7} y="0" width="14" height="7" rx="3" fill="#241a28" />
+          <circle cx={x} cy="8" r="3.5" fill="#ffe9a8" />
+        </g>
+      ))}
+      {/* framed photos on the wall */}
+      {[
+        { x: 22, y: 30, w: 58, h: 46, c: '#f9a8cb' },
+        { x: 240, y: 30, w: 58, h: 46, c: '#a8c8f9' },
+        { x: 128, y: 22, w: 64, h: 50, c: '#ffd166' },
+      ].map((f, i) => (
+        <g key={i}>
+          <rect x={f.x - 4} y={f.y - 4} width={f.w + 8} height={f.h + 8} rx="3" fill="#17121c" />
+          <rect x={f.x} y={f.y} width={f.w} height={f.h} fill="#fff7fa" />
+          <circle cx={f.x + f.w * .36} cy={f.y + f.h * .42} r={f.h * .17} fill={f.c} />
+          <circle cx={f.x + f.w * .62} cy={f.y + f.h * .42} r={f.h * .17} fill="#7a4a63" />
+          <path d={`M${f.x + f.w / 2} ${f.y + f.h * .86} c-${f.w * .22} -${f.h * .3} ${f.w * .22} -${f.h * .3} 0 0`}
+            fill="#e63976" opacity=".9" />
+        </g>
+      ))}
+      {/* couple holding hands, seen from behind */}
+      <g>
+        {/* him: navy shirt + black vest */}
+        <circle cx="138" cy="86" r="10" fill="#2b2118" />
+        <path d="M126 112 v-14 a12 10 0 0 1 24 0 v14 z" fill="#1d3557" />
+        <path d="M126 112 v-14 a12 10 0 0 1 7 -9 v23 z M150 112 v-14 a12 10 0 0 0 -7 -9 v23 z" fill="#14141c" />
+        <rect x="129" y="112" width="7" height="26" rx="3" fill="#33333d" />
+        <rect x="140" y="112" width="7" height="26" rx="3" fill="#33333d" />
+        <path d="M148 100 q10 6 15 10" stroke="#1d3557" strokeWidth="6" strokeLinecap="round" fill="none" />
+        {/* her: maroon top, long brown hair */}
+        <path d="M176 78 a10 11 0 0 1 20 0 v26 a10 6 0 0 1 -20 0 z" fill="#6b3f22" />
+        <circle cx="186" cy="86" r="9" fill="#f2c9a4" />
+        <path d="M175 112 v-13 a11 10 0 0 1 22 0 v13 z" fill="#8e1f3c" />
+        <rect x="178" y="112" width="7" height="26" rx="3" fill="#1d2a52" />
+        <rect x="188" y="112" width="7" height="26" rx="3" fill="#1d2a52" />
+        <path d="M177 100 q-8 6 -13 10" stroke="#8e1f3c" strokeWidth="6" strokeLinecap="round" fill="none" />
+        {/* joined hands + heart */}
+        <circle cx="164" cy="111" r="4" fill="#f2c9a4" />
+        <path d="M164 96 c-3 -6 -13 -4 -13 3 c0 6 7 9 13 14 c6 -5 13 -8 13 -14 c0 -7 -10 -9 -13 -3z" fill="#ff4d84" />
+      </g>
+    </svg>
+  )
+}
+
+function SoonCardArt({ emoji, from, to }) {
+  return (
+    <div className="type-art type-art-soon" aria-hidden="true"
+      style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}>
+      <span>{emoji}</span>
     </div>
+  )
+}
+
+const LINK_TYPES = [
+  {
+    id: 'love', emoji: '💌', title: 'Love Museum Link', active: true,
+    desc: 'Scratch photos, love letters, a 3D museum to walk through together, and a propose moment at the end.',
+  },
+  {
+    id: 'birthday', emoji: '🎂', title: 'Birthday Surprise', active: false, from: '#ffe3a3', to: '#ffb3c7',
+    desc: 'A birthday celebration link with wishes, photos and cake.',
+  },
+  {
+    id: 'friendship', emoji: '🤝', title: 'Friendship Link', active: false, from: '#b8e6c9', to: '#a8d8f9',
+    desc: 'A fun surprise for your best friend, full of memories.',
+  },
+  {
+    id: 'anniversary', emoji: '💍', title: 'Anniversary Link', active: false, from: '#e6ccff', to: '#ffc7dd',
+    desc: 'Celebrate your years together with a story timeline.',
+  },
+]
+
+// Dashboard comes first after login: choose a link type, see your drafts.
+export function DashboardPage({ account, basePath, navigate, onCreate, onOpenDraft }) {
+  const { user, signOut } = account
+  const out = async () => { await signOut(); navigate('/login', { replace: true }) }
+  return (
+    <PageShell>
+      <div className="creator-card glass flow-card flow-dashboard">
+        <div className="flow-head">
+          <div>
+            <h1 style={{ fontSize: '1.9rem', margin: 0 }}>Your Dashboard 💖</h1>
+            <p className="account-copy" style={{ margin: '.35rem 0 0' }}>
+              👋 {displayName(user)}{user?.email ? ` · ${user.email}` : ''}
+            </p>
+          </div>
+          <button type="button" className="btn btn-ghost account-btn" onClick={out}>Sign out</button>
+        </div>
+
+        <h2 className="flow-section">Create a link</h2>
+        <p className="account-copy">Choose what kind of surprise you want to make.</p>
+        <div className="type-grid">
+          {LINK_TYPES.map((t) => (
+            <button key={t.id} type="button" disabled={!t.active}
+              className={'type-card' + (t.active ? '' : ' type-soon')}
+              onClick={() => t.active && onCreate()}>
+              {t.active
+                ? <MuseumCardArt />
+                : <SoonCardArt emoji={t.emoji} from={t.from} to={t.to} />}
+              <b>{t.emoji} {t.title}</b>
+              <small>{t.desc}</small>
+              {t.active
+                ? <span className="type-cta">Create →</span>
+                : <span className="type-badge">Coming soon</span>}
+            </button>
+          ))}
+        </div>
+
+        <h2 className="flow-section" id="drafts">📁 My drafts</h2>
+        <p className="account-copy">Your saved designs — open one, edit it, and when it is ready, publish it and send the link.</p>
+        <DraftList account={account} basePath={basePath} onOpen={onOpenDraft} />
+      </div>
+    </PageShell>
   )
 }
 
@@ -221,7 +393,7 @@ export async function saveDraft(account, { id, design, published }) {
   return { draft: data, big: bytes > 2.5 * 1024 * 1024 }
 }
 
-export function DraftsDashboard({ account, basePath, currentDesign, onOpen, onClose, onEditing }) {
+export function DraftList({ account, basePath, onOpen }) {
   const [drafts, setDrafts] = useState(null)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState('')
@@ -238,15 +410,6 @@ export function DraftsDashboard({ account, basePath, currentDesign, onOpen, onCl
   }, [account.client])
 
   useEffect(() => { load() }, [load])
-
-  const createNew = async () => {
-    setBusyId('new'); setError('')
-    try {
-      const { draft } = await saveDraft(account, { design: currentDesign() })
-      onEditing(draft.id)
-      onOpen(draft)
-    } catch (err) { setError(err.message) } finally { setBusyId('') }
-  }
 
   const remove = async (draft) => {
     if (!window.confirm(`Delete the draft "${draft.title}"? This cannot be undone.`)) return
@@ -288,19 +451,11 @@ export function DraftsDashboard({ account, basePath, currentDesign, onOpen, onCl
   }
 
   return (
-    <div className="account-overlay" role="dialog" aria-modal="true" aria-label="My drafts"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="account-modal account-drafts glass">
-        <button type="button" className="account-close" aria-label="Close" onClick={onClose}>✕</button>
-        <h2 style={{ fontSize: '1.7rem' }}>📁 My drafts</h2>
-        <p className="account-copy">Your saved designs — open one, edit it, and when it is ready, publish it and send the link.</p>
-        <button type="button" className="btn account-submit" onClick={createNew} disabled={busyId === 'new'}>
-          {busyId === 'new' ? 'Creating…' : '➕ Save current design as a draft'}
-        </button>
+    <div className="draft-wrap">
         {error && <p className="creator-error" role="alert">{error}</p>}
         {drafts === null && !error && <p className="account-copy">Loading drafts…</p>}
         {drafts !== null && drafts.length === 0 && (
-          <p className="account-copy">No drafts yet. Use the button above to save your first draft 💖</p>
+          <p className="account-copy">No drafts yet. Create a Love Museum Link and tap “Save draft” inside it 💖</p>
         )}
         <div className="draft-list">
           {(drafts || []).map((draft) => {
@@ -320,7 +475,7 @@ export function DraftsDashboard({ account, basePath, currentDesign, onOpen, onCl
                 {link && <div className="result-link draft-link">{link}</div>}
                 <div className="draft-actions">
                   <button type="button" className="btn btn-ghost account-btn"
-                    onClick={() => { onEditing(draft.id); onOpen(draft) }}>✏️ Open</button>
+                    onClick={() => onOpen(draft)}>✏️ Open</button>
                   <button type="button" className="btn btn-ghost account-btn"
                     disabled={busyId === draft.id} onClick={() => publish(draft)}>
                     {busyId === draft.id ? 'Publishing…' : link ? '🔁 Create new link' : '🚀 Publish'}
@@ -345,6 +500,5 @@ export function DraftsDashboard({ account, basePath, currentDesign, onOpen, onCl
           })}
         </div>
       </div>
-    </div>
   )
 }
