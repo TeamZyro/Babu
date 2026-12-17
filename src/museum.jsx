@@ -26,6 +26,17 @@ const ROOMS = [
   { id: 'propose', label: '💍 Propose Hall', zMin: -999, line: 'Bas thoda aur… dil wala arch aa gaya 💍' },
 ]
 const roomAt = (z) => ROOMS.find((r) => z >= r.zMin) || ROOMS[ROOMS.length - 1]
+const NO_LABELS = ['No', 'Pakka? 🥺', 'Soch lo phir se', 'Dil todna hai? 💔', 'Itni jaldi No?', 'Yes hi dabao na', 'No gayab ho raha hai…', 'Last chance!', 'no']
+const PLEAD_LINES = [
+  'Arey, No kyun? 🥺 Ek baar phir soch lo na…',
+  'Pakka wala pakka? Mera dil ruk gaya tha 💔',
+  'Button bhi bhaag raha hai, matlab Yes hi sahi hai 😄',
+  'Itni mehnat se museum banaya hai tumhare liye…',
+  'Dekho, Yes wala button kitna bada ho gaya hai ❤️',
+  'No to gayab hi ho raha hai, Yes dabao na!',
+  'Bas ek Yes, phir hamesha ke liye hum 💍',
+  'Ab to No bhi Yes banne wala hai 🤭',
+]
 
 function heartGeometry(size = 1) {
   const s = new THREE.Shape()
@@ -337,7 +348,9 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
   const api = useRef({})
   const [bubble, setBubble] = useState('Chalo, museum ghumte hain! Diwalo wali photos dekho 💖')
   const [nearArch, setNearArch] = useState(false)
-  const [stage, setStage] = useState('walk') // walk | propose | kiss | done
+  const [stage, setStage] = useState('walk') // walk | propose | ask | kiss | done
+  const [noCount, setNoCount] = useState(0)
+  const [noPos, setNoPos] = useState(null) // {left, top} % — No button dodge position
   const [room, setRoom] = useState(ROOMS[0])
   const [carrying, setCarrying] = useState(false)
   const companionName = companionDisplayName()
@@ -847,7 +860,17 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       S.fromP.copy(player.group.position)
       S.fromC.copy(companion.group.position)
       setStage('propose')
+      setNoCount(0); setNoPos(null)
       setBubble('')
+    }
+    api.current.answerYes = () => {
+      if (S.stage !== 'ask') return
+      S.stage = 'kiss'; S.t = 0
+      setStage('kiss')
+      setBubble('')
+      ring.visible = false
+      fireBurst(new THREE.Vector3(0, 2.4, -49.3), 60)
+      fireBurst(new THREE.Vector3(0, 3.2, -49.3), 42)
     }
     api.current.teleport = (z) => {
       player.group.position.set(0, 0, z); player.heading = Math.PI
@@ -863,6 +886,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       player.heading = Math.PI
       companion.group.position.set(1.4, 0, -39.4)
       setStage('walk')
+      setNoCount(0); setNoPos(null)
       setBubble('Phir se ghumte hain! 💖')
     }
 
@@ -980,7 +1004,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
             S.bubbleCd = 7
           } else S.bubbleCd = 1.5
         }
-      } else if (S.stage === 'propose' || S.stage === 'kiss' || S.stage === 'done') {
+      } else if (S.stage === 'propose' || S.stage === 'ask' || S.stage === 'kiss' || S.stage === 'done') {
         S.t += Math.min(rawDt, 0.25) // sequence runs in real time even on slow GPUs
         const ease = (v) => 1 - Math.pow(1 - THREE.MathUtils.clamp(v, 0, 1), 3)
         if (S.stage === 'propose') {
@@ -1011,12 +1035,20 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
               fireBurst(new THREE.Vector3(0, 2.2, -49.3), 26)
             }
           }
-          if (S.t > 3.5) {
-            S.stage = 'kiss'; S.t = 0
-            setStage('kiss')
-            ring.visible = false
-            fireBurst(new THREE.Vector3(0, 2.4, -49.3), 42)
+          if (S.t > 2.4) {
+            // kneel + ring done — ab Yes/No wala sawaal, Yes tak yahin ruko
+            S.stage = 'ask'; S.t = 0
+            setStage('ask')
           }
+        } else if (S.stage === 'ask') {
+          // ghutno par baithe raho, ring chamakti rahe, saathi khushi se uchhle
+          P.set(-0.85, -0.24, -49.3)
+          C.set(0.85, 0.28 + Math.abs(Math.sin(t * 5)) * 0.08, -49.3)
+          ring.visible = true
+          ring.position.set(P.x + 0.72, 1.05 + Math.sin(t * 2.4) * 0.06, P.z)
+          ring.rotation.y = t * 1.6
+          ring.scale.setScalar(1.25)
+          if (Math.random() < dt * 0.7) fireBurst(new THREE.Vector3(0, 2.4, -49.3), 6)
         } else if (S.stage === 'kiss') {
           const k = ease(S.t / 1.0)
           P.set(-0.85 + k * 0.5, 0.28 - (1 - k) * 0.52 + Math.sin(Math.min(S.t, 1) * Math.PI) * 0.05, -49.3)
@@ -1154,16 +1186,46 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
           {room.label}
         </motion.div>
         <div className="museum-canvas" ref={mountRef} />
-        {bubble && stage === 'walk' && (
-          <motion.div key={bubble} className="museum-bubble"
+        {bubble && (stage === 'walk' || stage === 'ask') && (
+          <motion.div key={bubble} className={'museum-bubble' + (stage === 'ask' ? ' ask' : '')}
             initial={{ opacity: 0, y: -8, scale: 0.92 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
             <b>{companionName}:</b> {bubble}
           </motion.div>
         )}
         {stage === 'propose' && (
           <motion.div className="museum-overlay-text" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}>
-            Will you be mine forever? 💍
+            Ek sawaal hai… 💍
           </motion.div>
+        )}
+        {stage === 'ask' && (
+          <div className="marry-overlay">
+            <motion.div className="marry-card glass" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}>
+              <div style={{ fontSize: '2rem' }}>💍</div>
+              <div className="marry-q">{cfg.name ? cfg.name + ', ' : ''}Will you marry me?</div>
+              <div className="marry-sub">{companionName} jawab ka intezaar kar raha hai… 🥺</div>
+            </motion.div>
+            <button className="btn marry-yes" data-testid="marry-yes"
+              style={{ transform: 'translateX(-50%) scale(' + Math.min(1.65, 1 + noCount * 0.09) + ')' }}
+              onClick={() => api.current.answerYes && api.current.answerYes()}>
+              Yes ❤️
+            </button>
+            <button className="btn marry-no" data-testid="marry-no"
+              style={noPos
+                ? { left: noPos.left + '%', top: noPos.top + '%', transform: 'scale(' + Math.max(0.45, 1 - noCount * 0.09) + ')', opacity: Math.max(0.55, 1 - noCount * 0.06) }
+                : undefined}
+              onClick={() => {
+                if (noCount >= NO_LABELS.length - 1) {
+                  api.current.answerYes && api.current.answerYes()
+                  return
+                }
+                const n = noCount + 1
+                setNoCount(n)
+                setNoPos({ left: 4 + Math.random() * 62, top: 34 + Math.random() * 48 })
+                setBubble(PLEAD_LINES[Math.min(n - 1, PLEAD_LINES.length - 1)])
+              }}>
+              {noCount >= NO_LABELS.length - 1 ? 'Yes ❤️' : NO_LABELS[noCount]}
+            </button>
+          </div>
         )}
         {stage === 'kiss' && (
           <motion.div className="museum-overlay-text kiss" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }}>

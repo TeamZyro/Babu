@@ -202,6 +202,7 @@ button:focus-visible, input:focus-visible { outline:3px solid #b57edc; outline-o
   left:0; right:0; margin:0 auto; width:min(92vw, 26rem); box-sizing:border-box;
   background:rgba(255,250,252,.94); color:var(--plum); border-radius:18px; padding:.55rem .95rem; font-size:.92rem;
   line-height:1.4; overflow-wrap:break-word; box-shadow:0 8px 24px rgba(60,20,45,.35); z-index:5; text-align:center; }
+.museum-bubble.ask { top:calc(max(.6rem, env(safe-area-inset-top)) + 14.5rem); z-index:10; }
 .museum-bubble::after { content:''; position:absolute; left:50%; bottom:-7px; transform:translateX(-50%);
   border:8px solid transparent; border-top-color:rgba(255,250,252,.94); border-bottom:0; }
 .museum-hint { position:absolute; top:calc(max(.6rem, env(safe-area-inset-top)) + 10.2rem);
@@ -235,6 +236,24 @@ button:focus-visible, input:focus-visible { outline:3px solid #b57edc; outline-o
   font-family:'Cormorant Garamond',serif; font-style:italic; font-weight:600; color:#fff;
   font-size:clamp(1.9rem,7vw,3.2rem); text-shadow:0 4px 24px rgba(180,30,100,.85), 0 0 44px rgba(255,92,158,.8); }
 .museum-overlay-text.kiss { font-size:clamp(3rem,12vw,5rem); }
+.marry-overlay { position:absolute; inset:0; z-index:9; overflow:hidden; pointer-events:none; }
+.marry-card { position:absolute; top:13%; left:4%; right:4%; max-width:30rem; margin:0 auto;
+  padding:1rem 1.1rem 1.1rem; text-align:center; box-sizing:border-box;
+  background:rgba(255,246,250,.92); }
+.marry-q { font-family:'Cormorant Garamond',serif; font-style:italic; font-weight:700;
+  font-size:clamp(1.7rem,7vw,2.6rem); color:var(--plum); line-height:1.15; overflow-wrap:break-word; }
+.marry-sub { font-size:.92rem; font-weight:700; color:#a8326e; margin-top:.35rem; }
+.marry-yes, .marry-no { position:absolute; pointer-events:auto; touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent; max-width:44vw; white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis; transition:left .28s ease, top .28s ease, transform .28s ease, opacity .28s ease; }
+.marry-yes { left:30%; top:64%; font-size:1.15rem; padding:.85rem 1.9rem; z-index:2; }
+.marry-no { left:56%; top:64%; font-size:1.05rem; padding:.8rem 1.6rem;
+  background:rgba(255,250,252,.94); color:#a8326e; border:2px solid #f2a7c6; box-shadow:0 8px 22px rgba(60,20,45,.35); }
+@media (max-width:380px) {
+  .marry-card { top:11%; }
+  .marry-yes { left:28%; font-size:1.05rem; padding:.8rem 1.5rem; }
+  .marry-no { left:54%; font-size:.98rem; padding:.75rem 1.3rem; }
+}
 .museum-final { position:absolute; left:4%; right:4%; bottom:max(1rem, env(safe-area-inset-bottom)); z-index:8;
   max-width:34rem; margin:0 auto; max-height:82dvh; overflow:auto; padding:1rem 1.1rem 1.2rem; text-align:center;
   background:rgba(255,246,250,.9); box-sizing:border-box; }
