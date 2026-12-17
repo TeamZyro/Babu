@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { motion } from 'framer-motion'
-import cfg from './config'
+import cfg, { companionDisplayName } from './config'
 import { artFor, captionFor } from './scratch'
 
 // ============================================================
@@ -14,10 +14,18 @@ const LINES = [
   'Wah… ye wali yaad kitni pyaari hai 💖',
   'Dekho, ye frame kitna sundar lag raha hai!',
   'Tumhare saath ghumna hi sabse best hai 🥰',
-  'Ye pal main kabhi nahi bhoolungi…',
+  'Ye pal hum kabhi nahi bhoolenge…',
   'Har photo me sirf tum hi dikhte ho ❤️',
-  'Aage dil wala arch hai, chalo wahan!',
+  'Aage aur rooms hain, chalo dekhte hain!',
 ]
+const ROOMS = [
+  { id: 'lobby', label: '🏛️ Entrance Lobby', zMin: 34, line: 'Welcome! Ye museum sirf tumhare liye banaya hai 💖' },
+  { id: 'gallery', label: '📸 Photo Gallery', zMin: 12, line: 'Ye hamari yaadon wali gallery hai 📸' },
+  { id: 'letters', label: '💌 Letters Room', zMin: -10, line: 'Yahan mere letters lage hain, padho na 💌' },
+  { id: 'garden', label: '🌸 Love Garden', zMin: -32, line: 'Garden kitna sundar hai na? 🌸' },
+  { id: 'propose', label: '💍 Propose Hall', zMin: -999, line: 'Bas thoda aur… dil wala arch aa gaya 💍' },
+]
+const roomAt = (z) => ROOMS.find((r) => z >= r.zMin) || ROOMS[ROOMS.length - 1]
 
 function heartGeometry(size = 1) {
   const s = new THREE.Shape()
@@ -67,7 +75,7 @@ function artTexture(photo, i) {
   return tex
 }
 
-function bannerTexture() {
+function bannerTexture(title = 'Forever Yours', sub = '♥  ♥  ♥') {
   const c = document.createElement('canvas')
   c.width = 1024; c.height = 256
   const x = c.getContext('2d')
@@ -78,9 +86,9 @@ function bannerTexture() {
   x.textAlign = 'center'
   x.fillStyle = '#fff'
   x.font = 'italic 600 92px Georgia, serif'
-  x.fillText('Forever Yours', 512, 128)
+  x.fillText(title, 512, 128)
   x.font = '52px serif'; x.fillStyle = '#ffd98a'
-  x.fillText('♥  ♥  ♥', 512, 205)
+  x.fillText(sub, 512, 205)
   const tex = new THREE.CanvasTexture(c)
   tex.colorSpace = THREE.SRGBColorSpace
   return tex
@@ -103,7 +111,7 @@ function floorTexture() {
   x.fillText('♥', 64, 76); x.fillText('♥', 192, 204)
   const tex = new THREE.CanvasTexture(c)
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping
-  tex.repeat.set(9, 12)
+  tex.repeat.set(8, 28)
   tex.colorSpace = THREE.SRGBColorSpace
   tex.anisotropy = 4
   return tex
@@ -299,18 +307,18 @@ function CharacterSelect({ onPick, onBack }) {
       <h2>🏛️ Love Museum</h2>
       <p className="sub">
         Last surprise — ek 3D museum jahan diwalo par tumhari yaadein lagi hain.
-        Pehle batao, tum kaun ho? Tumhara saathi museum me tumhare saath-saath ghumega.
+        {cfg.name}, pehle batao tum kaun ho? {companionDisplayName()} museum me tumhare saath-saath ghumega.
       </p>
       <div className="char-grid">
         <button className={'char-card glass' + (sel === 'male' ? ' sel' : '')} onClick={() => setSel('male')} aria-pressed={sel === 'male'}>
           <span className="char-emoji">🧑</span>
           <b>Main Male hoon</b>
-          <small>Tumhara character male hoga,<br />saathi {cfg.name} (female) saath chalegi</small>
+          <small>{cfg.name}, tumhara character male hoga,<br />saathi {companionDisplayName()} (female) saath chalegi</small>
         </button>
         <button className={'char-card glass' + (sel === 'female' ? ' sel' : '')} onClick={() => setSel('female')} aria-pressed={sel === 'female'}>
           <span className="char-emoji">👩</span>
           <b>Main Female hoon</b>
-          <small>Tumhara character female hoga,<br />saathi male tumhare saath chalega</small>
+          <small>{cfg.name}, tumhara character female hoga,<br />saathi {companionDisplayName()} (male) saath chalega</small>
         </button>
       </div>
       <button className="btn" style={{ marginTop: '1.4rem', fontSize: '1.05rem' }} onClick={() => onPick(sel)}>
@@ -330,11 +338,13 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
   const [bubble, setBubble] = useState('Chalo, museum ghumte hain! Diwalo wali photos dekho 💖')
   const [nearArch, setNearArch] = useState(false)
   const [stage, setStage] = useState('walk') // walk | propose | kiss | done
-  const companionName = gender === 'male' ? cfg.name : 'Tumhara Pyaar'
+  const [room, setRoom] = useState(ROOMS[0])
+  const [carrying, setCarrying] = useState(false)
+  const companionName = companionDisplayName()
 
   useEffect(() => {
     const mount = mountRef.current
-    const W = 36, D = 48, H = 9 // hall size
+    const W = 30, D = 110, H = 9 // 5 connected rooms along -z
     const renderer = new THREE.WebGLRenderer({ antialias: true })
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75))
     renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -342,8 +352,8 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     mount.appendChild(renderer.domElement)
     const scene = new THREE.Scene()
     scene.background = new THREE.Color(0x3a1f38)
-    scene.fog = new THREE.Fog(0x3a1f38, 34, 70)
-    const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 120)
+    scene.fog = new THREE.Fog(0x3a1f38, 40, 95)
+    const camera = new THREE.PerspectiveCamera(66, 1, 0.1, 160)
 
     const resize = () => {
       const w = mount.clientWidth, h = mount.clientHeight
@@ -361,13 +371,13 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     const sun = new THREE.DirectionalLight(0xfff1dd, 1.5)
     sun.position.set(10, 16, 8)
     scene.add(sun)
-    ;[-14, 0, 14].forEach((z) => {
+    ;[45, 23, 1, -21, -43].forEach((z) => {
       const p = new THREE.PointLight(0xffc9a3, 55, 30, 1.8)
       p.position.set(0, 7.4, z)
       scene.add(p)
     })
     const archLight = new THREE.PointLight(0xff8fbf, 70, 22, 1.8)
-    archLight.position.set(0, 5.5, -19)
+    archLight.position.set(0, 5.5, -47)
     scene.add(archLight)
 
     // floor + carpet
@@ -409,7 +419,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), mat(0x5b3a63, { roughness: 1 }))
     ceil.rotation.x = Math.PI / 2; ceil.position.y = H
     scene.add(ceil)
-    for (let z = -18; z <= 18; z += 9) {
+    for (let z = -50; z <= 50; z += 10) {
       const beam = new THREE.Mesh(new THREE.BoxGeometry(W, 0.4, 0.6), mat(0x7a4a86))
       beam.position.set(0, H - 0.25, z)
       scene.add(beam)
@@ -423,10 +433,55 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       scene.add(rod)
     }
 
+    // divider walls with doorways between rooms
+    const doorZs = [34, 12, -10, -32]
+    const roomSigns = ['📸 Photo Gallery', '💌 Letters Room', '🌸 Love Garden', '💍 Propose Hall']
+    const signTexture = (text) => {
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 192
+      const x = c.getContext('2d')
+      const g = x.createLinearGradient(0, 0, 1024, 0)
+      g.addColorStop(0, '#7a1f4d'); g.addColorStop(.5, '#c2437f'); g.addColorStop(1, '#7a1f4d')
+      x.fillStyle = g; x.fillRect(0, 0, 1024, 192)
+      x.strokeStyle = '#ffd98a'; x.lineWidth = 7; x.strokeRect(14, 14, 996, 164)
+      x.textAlign = 'center'; x.fillStyle = '#fff'
+      x.font = '700 74px Georgia, serif'; x.fillText(text, 512, 122)
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex
+    }
+    doorZs.forEach((dz, di) => {
+      ;[-1, 1].forEach((side) => {
+        const segW = W / 2 - 2.7
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(segW, H, 0.35),
+          mat([0xf3dfe9, 0xf7e6d5, 0xe2f2df, 0xf3dfe9][di], { roughness: .95 }))
+        seg.position.set(side * (2.7 + segW / 2), H / 2, dz)
+        scene.add(seg)
+        const skirt = new THREE.Mesh(new THREE.BoxGeometry(segW, 1.1, 0.42), mat(0x8a4a74))
+        skirt.position.set(side * (2.7 + segW / 2), .55, dz); scene.add(skirt)
+      })
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(5.4, H - 4.6, 0.35), wallM)
+      lintel.position.set(0, 4.6 + (H - 4.6) / 2, dz); scene.add(lintel)
+      ;[-2.7, 2.7].forEach((x) => {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(.22, .28, 4.6, 12), mat(0xfaf0f5, { roughness: .5 }))
+        post.position.set(x, 2.3, dz); scene.add(post)
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(.34, 12, 10),
+          mat(0xd9a441, { metalness: .75, roughness: .28 }))
+        cap.position.set(x, 4.75, dz); scene.add(cap)
+      })
+      const doorArch = new THREE.Mesh(new THREE.TorusGeometry(2.7, .13, 8, 32, Math.PI),
+        mat(0xd9a441, { metalness: .75, roughness: .28 }))
+      doorArch.position.set(0, 4.6, dz); scene.add(doorArch)
+      ;[0.24, -0.24].forEach((off) => {
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.2),
+          new THREE.MeshStandardMaterial({ map: signTexture(roomSigns[di]), roughness: .7 }))
+        sign.position.set(0, 6.1, dz + off)
+        if (off < 0) sign.rotation.y = Math.PI
+        scene.add(sign)
+      })
+    })
+
     // pillars
     const pillarM = mat(0xfaf0f5, { roughness: 0.5 })
     const goldM = mat(0xd9a441, { metalness: 0.75, roughness: 0.28 })
-    ;[-14.5, 14.5].forEach((x) => [-18, -6, 6, 18].forEach((z) => {
+    ;[-12.5, 12.5].forEach((x) => [-46, -36, -26, -16, -4, 6, 16, 28, 40, 50].forEach((z) => {
       const p = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.75, H - 1, 18), pillarM)
       p.position.set(x, (H - 1) / 2, z)
       scene.add(p)
@@ -446,7 +501,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     // no crossOrigin: uploaded photos arrive as data URLs
     const photos = cfg.photos.length ? cfg.photos : [{}]
     let fi = 0
-    ;[-1, 1].forEach((side) => [-17, -9.5, -2, 5.5, 13].forEach((z) => {
+    ;[-1, 1].forEach((side) => [40, 48, 16, 20.5, 25, 29.5].forEach((z) => {
       const i = fi++
       const photo = photos[i % photos.length]
       const grp = new THREE.Group()
@@ -474,7 +529,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       frameSpots.push(new THREE.Vector3(side * (W / 2 - 2.5), 3.9, z))
     }))
 
-    ;[-11.5, 11.5].forEach((x) => {
+    ;[-9.5, 9.5].forEach((x) => {
       const i = fi++
       const photo = photos[i % photos.length]
       const grp = new THREE.Group()
@@ -493,7 +548,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
 
     // benches + flower pedestals (also simple colliders)
     const colliders = []
-    ;[-8.5, 8.5].forEach((x) => [-11, 2, 15].forEach((z) => {
+    ;[-7.5, 7.5].forEach((x) => [19, 27, 45].forEach((z) => {
       const bench = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.35, 1.1), mat(0x9c5a86, { roughness: 0.8 }))
       bench.position.set(x, 0.62, z)
       scene.add(bench)
@@ -504,7 +559,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       })
       colliders.push({ x, z, r: 1.9 })
     }))
-    ;[-4.2, 4.2].forEach((x) => [-15, -4, 8].forEach((z) => {
+    ;[-4.2, 4.2].forEach((x) => [37, 23, -38].forEach((z) => {
       const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 1.15, 14), pillarM)
       ped.position.set(x, 0.58, z)
       scene.add(ped)
@@ -525,6 +580,9 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     const banner = new THREE.Mesh(new THREE.PlaneGeometry(13, 3.25),
       new THREE.MeshStandardMaterial({ map: bannerTexture(), roughness: 0.7 }))
     banner.position.set(0, 6.9, -D / 2 + 0.3)
+    const welcome = new THREE.Mesh(new THREE.PlaneGeometry(13, 3.25),
+      new THREE.MeshStandardMaterial({ map: bannerTexture('Welcome, ' + cfg.name, '♥ Love Museum ♥'), roughness: 0.7 }))
+    welcome.position.set(0, 6.9, D / 2 - 0.3); welcome.rotation.y = Math.PI; scene.add(welcome)
     scene.add(banner)
     const arch = new THREE.Group()
     ;[-2.6, 2.6].forEach((x) => {
@@ -549,16 +607,150 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       bulb.position.set(Math.cos(a) * 2.9, 3.4 + Math.sin(a) * 2.9, 0.12)
       arch.add(bulb)
     }
-    arch.position.set(0, 0, -21.2)
+    arch.position.set(0, 0, -51)
     scene.add(arch)
     const dais = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.7, 0.28, 36), mat(0xe8c9da, { roughness: 0.4 }))
-    dais.position.set(0, 0.14, -20.4)
+    dais.position.set(0, 0.14, -49.3)
     scene.add(dais)
     const daisTrim = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.07, 8, 48), goldM)
     daisTrim.rotation.x = Math.PI / 2
-    daisTrim.position.set(0, 0.29, -20.4)
+    daisTrim.position.set(0, 0.29, -49.3)
     scene.add(daisTrim)
-    colliders.push({ x: 0, z: -21.2, r: 1.1 })
+    colliders.push({ x: 0, z: -51, r: 1.1 })
+
+
+    // ===== room decor =====
+    // Lobby: heart statue + reception desk
+    ;[-9, 9].forEach((x) => {
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(.8, 1, 1.4, 16), pillarM)
+      ped.position.set(x, .7, 44); scene.add(ped)
+      const hs = new THREE.Mesh(heartGeometry(1.5),
+        mat(0xff5c9e, { emissive: 0xd6336c, emissiveIntensity: .45, roughness: .35 }))
+      hs.position.set(x, 2.5, 44); scene.add(hs)
+      colliders.push({ x, z: 44, r: 1.5 })
+    })
+    // Letters room: bookshelves (canvas texture), table + lamps, letter plaques
+    const shelfTexture = () => {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 640
+      const x = c.getContext('2d'); x.fillStyle = '#5b3a2e'; x.fillRect(0, 0, 512, 640)
+      const cols = ['#c2437f', '#2f7f8f', '#d9a441', '#7a4a86', '#e7548f', '#4a7a5b', '#b01e4e']
+      for (let row = 0; row < 4; row++) {
+        let bx = 18
+        while (bx < 470) {
+          const bw = 26 + Math.random() * 30, bh = 105 + Math.random() * 30
+          x.fillStyle = cols[Math.floor(Math.random() * cols.length)]
+          x.fillRect(bx, row * 160 + 145 - bh, bw, bh)
+          x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(bx + 4, row * 160 + 150 - bh, bw - 8, 6)
+          bx += bw + 5
+        }
+        x.fillStyle = '#3d261c'; x.fillRect(0, row * 160 + 145, 512, 15)
+      }
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex
+    }
+    const shelfTex = shelfTexture()
+    ;[-1, 1].forEach((side) => [-6, 1, 8].forEach((z) => {
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(.7, 5.6, 5.4), mat(0x5b3a2e, { roughness: .85 }))
+      shelf.position.set(side * (W / 2 - .55), 2.8, z); scene.add(shelf)
+      const front = new THREE.Mesh(new THREE.PlaneGeometry(5.1, 5.3),
+        new THREE.MeshStandardMaterial({ map: shelfTex, roughness: .85 }))
+      front.position.set(side * (W / 2 - .92), 2.8, z)
+      front.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2
+      scene.add(front)
+    }))
+    ;[-6.5, 6.5].forEach((x) => {
+      const table = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, .18, 24), mat(0x8a5a44, { roughness: .6 }))
+      table.position.set(x, 1.05, 1); scene.add(table)
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(.18, .3, 1, 12), goldM)
+      leg.position.set(x, .5, 1); scene.add(leg)
+      const lampShade = new THREE.Mesh(new THREE.ConeGeometry(.55, .6, 16, 1, true),
+        mat(0xffd98a, { emissive: 0xffb84d, emissiveIntensity: .8, side: THREE.DoubleSide }))
+      lampShade.position.set(x, 1.95, 1); scene.add(lampShade)
+      const lampLight = new THREE.PointLight(0xffc98a, 16, 11, 1.9)
+      lampLight.position.set(x, 2, 1); scene.add(lampLight)
+      colliders.push({ x, z: 1, r: 2.1 })
+    })
+    const plaqueTexture = (title) => {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 384
+      const x = c.getContext('2d')
+      x.fillStyle = '#fff8ee'; x.fillRect(0, 0, 512, 384)
+      x.strokeStyle = '#d9a441'; x.lineWidth = 10; x.strokeRect(16, 16, 480, 352)
+      x.textAlign = 'center'; x.fillStyle = '#c2437f'; x.font = '90px serif'
+      x.fillText('💌', 256, 140)
+      x.fillStyle = '#5b2a4a'; x.font = 'italic 600 44px Georgia, serif'
+      const words = String(title || 'For you').split(' '); let line = '', ly = 225
+      for (const w of words) {
+        if ((line + ' ' + w).trim().length > 18) { x.fillText(line.trim(), 256, ly); ly += 52; line = w }
+        else line += ' ' + w
+      }
+      x.fillText(line.trim(), 256, ly)
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex
+    }
+    ;(cfg.letters || []).slice(0, 6).forEach((l, i) => {
+      const side = i % 2 ? 1 : -1
+      const z = [-7.5, -2.5, 3.5, 8.5][Math.floor(i / 2) % 4]
+      const plaque = new THREE.Mesh(new THREE.PlaneGeometry(3, 2.25),
+        new THREE.MeshStandardMaterial({ map: plaqueTexture(l.title), roughness: .7 }))
+      plaque.position.set(side * (W / 2 - .18), 4.4, z)
+      plaque.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2
+      scene.add(plaque)
+      frameSpots.push(new THREE.Vector3(side * (W / 2 - 2.5), 4.4, z))
+    })
+    // Garden: grass, sky ceiling, plants, heart tree, fountain, string lights
+    const grass = new THREE.Mesh(new THREE.PlaneGeometry(W - 1, 21.6), mat(0x7fbf7a, { roughness: 1 }))
+    grass.rotation.x = -Math.PI / 2; grass.position.set(0, .035, -21); scene.add(grass)
+    const sky = new THREE.Mesh(new THREE.PlaneGeometry(W - 1, 21.6),
+      new THREE.MeshBasicMaterial({ color: 0xbfe3ff }))
+    sky.rotation.x = Math.PI / 2; sky.position.set(0, H - .06, -21); scene.add(sky)
+    const plantAt = (x, z, big = false) => {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(.5, .65, .8, 12), mat(0xb56545, { roughness: .9 }))
+      pot.position.set(x, .4, z); scene.add(pot)
+      const greens = [0x4a9a5b, 0x66bb7a, 0x3d8a4e]
+      for (let k = 0; k < (big ? 7 : 4); k++) {
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry((big ? .85 : .55) - k * .05, 12, 10),
+          mat(greens[k % 3], { roughness: .9 }))
+        const a = k * 2.4
+        leaf.position.set(x + Math.cos(a) * .35, 1.25 + k * .22, z + Math.sin(a) * .35)
+        scene.add(leaf)
+      }
+      for (let k = 0; k < 6; k++) {
+        const fl = new THREE.Mesh(new THREE.SphereGeometry(.14, 8, 8),
+          mat([0xff8fbf, 0xfff1a8, 0xff6fa5][k % 3], { roughness: .6 }))
+        const a = k * 1.05
+        fl.position.set(x + Math.cos(a) * .62, 1.5 + (k % 3) * .3, z + Math.sin(a) * .62)
+        scene.add(fl)
+      }
+      colliders.push({ x, z, r: 1.15 })
+    }
+    ;[-12, 12].forEach((x) => [-29, -24, -18, -13].forEach((z) => plantAt(x, z)))
+    plantAt(-8, -21, true)
+    // heart tree canopy over the big plant
+    const treeHeart = new THREE.Mesh(heartGeometry(2.2),
+      mat(0xff7fb0, { emissive: 0xc2437f, emissiveIntensity: .35, roughness: .6 }))
+    treeHeart.position.set(-8, 4.6, -21); scene.add(treeHeart)
+    // fountain
+    const basin = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.5, .8, 28), pillarM)
+    basin.position.set(8, .4, -21); scene.add(basin)
+    const water = new THREE.Mesh(new THREE.CircleGeometry(2.05, 28),
+      new THREE.MeshStandardMaterial({ color: 0x7fd4ff, roughness: .15, metalness: .1, transparent: true, opacity: .9 }))
+    water.rotation.x = -Math.PI / 2; water.position.set(8, .82, -21); scene.add(water)
+    const fCol = new THREE.Mesh(new THREE.CylinderGeometry(.22, .34, 1.7, 12), pillarM)
+    fCol.position.set(8, 1.6, -21); scene.add(fCol)
+    const fHeart = new THREE.Mesh(heartGeometry(.85),
+      mat(0xff8fbf, { emissive: 0xff4d94, emissiveIntensity: .7, roughness: .4 }))
+    fHeart.position.set(8, 2.9, -21); scene.add(fHeart)
+    colliders.push({ x: 8, z: -21, r: 2.9 })
+    // string lights across garden + propose hall
+    ;[-14, -21, -28, -38, -45].forEach((z) => {
+      for (let k = 0; k <= 12; k++) {
+        const x = -13 + k * (26 / 12)
+        const y = 7.6 - Math.sin((k / 12) * Math.PI) * 1.1
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(.13, 8, 8),
+          mat(0xffe9b0, { emissive: 0xffc95e, emissiveIntensity: 1.9 }))
+        bulb.position.set(x, y, z); scene.add(bulb)
+      }
+    })
+    // propose hall flower rows
+    ;[-3.6, 3.6].forEach((x) => [-36, -40, -44].forEach((z) => plantAt(x, z)))
 
     // floating hearts + falling petals
     const floaters = []
@@ -587,9 +779,9 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     // characters
     const player = buildCharacter(gender)
     const companion = buildCharacter(gender === 'male' ? 'female' : 'male')
-    player.group.position.set(0, 0, 17)
+    player.group.position.set(0, 0, 50)
     player.heading = Math.PI // face -z (towards the arch)
-    companion.group.position.set(1.4, 0, 17.6)
+    companion.group.position.set(1.4, 0, 50.6)
     companion.heading = Math.PI
     scene.add(player.group, companion.group)
 
@@ -631,21 +823,45 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       stage: 'walk', t: 0,
       fromP: new THREE.Vector3(), fromC: new THREE.Vector3(),
       bubbleIdx: 0, bubbleCd: 6, near: false,
+      carrying: false, roomId: 'lobby', carryHeartCd: 0,
+    }
+    api.current.toggleCarry = () => {
+      if (S.stage !== 'walk') return
+      S.carrying = !S.carrying
+      setCarrying(S.carrying)
+      if (S.carrying) {
+        setBubble('Arey! Godi me utha liya 🤗 Kitna pyaara lag raha hai!')
+        fireBurst(companion.group.position.clone().add(new THREE.Vector3(0, 2, 0)), 16)
+      } else {
+        companion.group.position.set(
+          player.group.position.x + Math.cos(player.heading) * 1.4, 0,
+          player.group.position.z - Math.sin(player.heading) * 1.4)
+        companion.group.rotation.x = 0
+        setBubble('Neeche utar gayi… phir utha lena kabhi 🤭')
+      }
     }
     api.current.startPropose = () => {
       if (S.stage !== 'walk') return
+      if (S.carrying) { S.carrying = false; setCarrying(false); companion.group.rotation.x = 0 }
       S.stage = 'propose'; S.t = 0
       S.fromP.copy(player.group.position)
       S.fromC.copy(companion.group.position)
       setStage('propose')
       setBubble('')
     }
+    api.current.teleport = (z) => {
+      player.group.position.set(0, 0, z); player.heading = Math.PI
+      companion.group.position.set(1.4, 0, z + 0.6)
+      camPos.set(0, 4.7, z + 8.2)
+    }
+    window.__babuMuseum = api.current
     api.current.reset = () => {
       S.stage = 'walk'; S.t = 0
       ring.visible = false
-      player.group.position.set(0, 0, -14)
+      S.carrying = false; setCarrying(false); companion.group.rotation.x = 0
+      player.group.position.set(0, 0, -40)
       player.heading = Math.PI
-      companion.group.position.set(1.4, 0, -13.4)
+      companion.group.position.set(1.4, 0, -39.4)
       setStage('walk')
       setBubble('Phir se ghumte hain! 💖')
     }
@@ -661,7 +877,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
     window.addEventListener('keyup', ku)
 
     const clock = new THREE.Clock()
-    const camPos = new THREE.Vector3(0, 5.5, 25)
+    const camPos = new THREE.Vector3(0, 5.5, 58)
     let raf = 0
     const tmp = new THREE.Vector3()
 
@@ -681,6 +897,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
           ((keys.a || keys.arrowleft) ? 1 : 0) - ((keys.d || keys.arrowright) ? 1 : 0)
         player.heading += THREE.MathUtils.clamp(turnIn, -1, 1) * 2.3 * dt
         const mv = THREE.MathUtils.clamp(fwdIn, -1, 1)
+        const prevZ = P.z
         if (mv !== 0) {
           pSpeed = Math.abs(mv) * 5.4
           P.x += Math.sin(player.heading) * mv * 5.4 * dt
@@ -688,6 +905,17 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
         }
         P.x = THREE.MathUtils.clamp(P.x, -W / 2 + 1.6, W / 2 - 1.6)
         P.z = THREE.MathUtils.clamp(P.z, -D / 2 + 2.2, D / 2 - 1.8)
+        // divider walls: door gap only in the middle
+        for (const dz of doorZs) {
+          if (Math.abs(P.x) > 2.25 && ((prevZ > dz && P.z <= dz) || (prevZ < dz && P.z >= dz))) {
+            P.z = prevZ > dz ? dz + 0.45 : dz - 0.45
+          }
+        }
+        // room change toast + line
+        const rm = roomAt(P.z)
+        if (rm.id !== S.roomId) {
+          S.roomId = rm.id; setRoom(rm); setBubble(rm.line); S.bubbleCd = 8
+        }
         for (const c of colliders) {
           const dx = P.x - c.x, dz = P.z - c.z
           const d2 = dx * dx + dz * dz
@@ -697,12 +925,26 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
             P.z = c.z + (dz / d) * c.r
           }
         }
+        if (S.carrying) {
+          // godi me: companion player ke saamne, baahon me
+          const fx = Math.sin(player.heading), fz = Math.cos(player.heading)
+          C.x = P.x + fx * 0.78
+          C.z = P.z + fz * 0.78
+          companion.heading = player.heading
+          cSpeed = 0
+          S.carryHeartCd -= dt
+          if (S.carryHeartCd <= 0) {
+            S.carryHeartCd = 1.6
+            fireBurst(new THREE.Vector3(C.x, 2.4, C.z), 5)
+          }
+        } else {
         // companion follows at player's right side, looking at pictures
         const sideX = Math.cos(player.heading), sideZ = -Math.sin(player.heading)
         tmp.set(P.x + sideX * 1.35 - Math.sin(player.heading) * 0.5, 0,
           P.z + sideZ * 1.35 - Math.cos(player.heading) * 0.5)
         const dist = Math.hypot(tmp.x - C.x, tmp.z - C.z)
-        if (dist > 0.3) {
+        if (dist > 14) { C.x = tmp.x; C.z = tmp.z } // door par atke to catch-up
+        else if (dist > 0.3) {
           cSpeed = Math.min(6.8, dist * 3.2)
           const ang = Math.atan2(tmp.x - C.x, tmp.z - C.z)
           companion.heading = lerpAngle(companion.heading, ang, 1 - Math.exp(-dt * 7))
@@ -722,9 +964,10 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
         }
         C.x = THREE.MathUtils.clamp(C.x, -W / 2 + 1.4, W / 2 - 1.4)
         C.z = THREE.MathUtils.clamp(C.z, -D / 2 + 2, D / 2 - 1.6)
+        }
 
         // near the arch?
-        const near = Math.hypot(P.x - 0, P.z + 19.6) < 4.6
+        const near = Math.hypot(P.x - 0, P.z + 49.3) < 5.2
         if (near !== S.near) { S.near = near; setNearArch(near) }
         // companion speech near pictures
         S.bubbleCd -= dt
@@ -742,8 +985,8 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
         const ease = (v) => 1 - Math.pow(1 - THREE.MathUtils.clamp(v, 0, 1), 3)
         if (S.stage === 'propose') {
           const k = ease(S.t / 1.1)
-          P.lerpVectors(S.fromP, tmp.set(-0.85, 0.28, -19.7), k)
-          C.lerpVectors(S.fromC, tmp.set(0.85, 0.28, -19.7), k)
+          P.lerpVectors(S.fromP, tmp.set(-0.85, 0.28, -49.3), k)
+          C.lerpVectors(S.fromC, tmp.set(0.85, 0.28, -49.3), k)
           player.heading = lerpAngle(player.heading, Math.PI / 2, 1 - Math.exp(-dt * 5))
           companion.heading = lerpAngle(companion.heading, -Math.PI / 2, 1 - Math.exp(-dt * 5))
           pSpeed = cSpeed = k < 1 ? 2.5 : 0
@@ -765,19 +1008,19 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
             companion.group.position.y = 0.28 + Math.abs(Math.sin(t * 5)) * 0.1 * kk
             if (S.t > 1.2 && !S.burst1) {
               S.burst1 = true
-              fireBurst(new THREE.Vector3(0, 2.2, -19.7), 26)
+              fireBurst(new THREE.Vector3(0, 2.2, -49.3), 26)
             }
           }
           if (S.t > 3.5) {
             S.stage = 'kiss'; S.t = 0
             setStage('kiss')
             ring.visible = false
-            fireBurst(new THREE.Vector3(0, 2.4, -19.7), 42)
+            fireBurst(new THREE.Vector3(0, 2.4, -49.3), 42)
           }
         } else if (S.stage === 'kiss') {
           const k = ease(S.t / 1.0)
-          P.set(-0.85 + k * 0.5, 0.28 - (1 - k) * 0.52 + Math.sin(Math.min(S.t, 1) * Math.PI) * 0.05, -19.7)
-          C.set(0.85 - k * 0.5, 0.28, -19.7)
+          P.set(-0.85 + k * 0.5, 0.28 - (1 - k) * 0.52 + Math.sin(Math.min(S.t, 1) * Math.PI) * 0.05, -49.3)
+          C.set(0.85 - k * 0.5, 0.28, -49.3)
           player.legL.rotation.x *= 0.9; player.legR.rotation.x *= 0.9
           player.armR.rotation.x = -0.9 * k; player.armL.rotation.x = -0.9 * k
           companion.armL.rotation.x = -2.5 + k * 1.6
@@ -787,12 +1030,12 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
           player.head.rotation.x = 0.12 * k
           companion.head.rotation.x = 0.12 * k
           if (S.t > 1.1 && Math.random() < dt * 2.2) {
-            fireBurst(new THREE.Vector3(0, 2.5, -19.7), 10)
+            fireBurst(new THREE.Vector3(0, 2.5, -49.3), 10)
           }
           if (S.t > 2.9) {
             S.stage = 'done'; S.t = 0
             setStage('done')
-            fireBurst(new THREE.Vector3(0, 3, -19.7), 42)
+            fireBurst(new THREE.Vector3(0, 3, -49.3), 42)
           }
         } else {
           // done: gentle sway, holding each other
@@ -805,7 +1048,19 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
 
       if (S.stage === 'walk') {
         animateWalk(player, pSpeed, dt, t)
-        animateWalk(companion, cSpeed, dt, t + 2)
+        if (S.carrying) {
+          // player ki baahein aage (uthaye hue), companion godi pose me
+          player.armL.rotation.x = -1.25; player.armR.rotation.x = -1.25
+          companion.group.position.y = 0.58 + Math.sin(t * 2.2) * 0.04
+          companion.group.rotation.x = -0.22
+          companion.legL.rotation.x = -1.15 + Math.sin(t * 3.2) * 0.28
+          companion.legR.rotation.x = -1.15 - Math.sin(t * 3.2) * 0.28
+          companion.armL.rotation.x = -1.7; companion.armR.rotation.x = -1.7
+          companion.head.rotation.z = Math.sin(t * 1.8) * 0.09
+        } else {
+          companion.group.rotation.x = 0
+          animateWalk(companion, cSpeed, dt, t + 2)
+        }
       }
       player.group.rotation.y = player.heading
       companion.group.rotation.y = companion.heading
@@ -845,8 +1100,8 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
         desired.z = THREE.MathUtils.clamp(desired.z, -D / 2 + 1.2, D / 2 - 0.8)
         look = new THREE.Vector3(P.x + Math.sin(player.heading) * 3, 1.7, P.z + Math.cos(player.heading) * 3)
       } else {
-        desired = new THREE.Vector3(3.7 + Math.sin(t * 0.25) * 0.9, 2.5, -15.4)
-        look = new THREE.Vector3(0, 1.6, -19.7)
+        desired = new THREE.Vector3(3.7 + Math.sin(t * 0.25) * 0.9, 2.5, -45)
+        look = new THREE.Vector3(0, 1.6, -49.3)
       }
       camPos.lerp(desired, 1 - Math.exp(-dt * (S.stage === 'walk' ? 3.2 : 1.6)))
       camera.position.copy(camPos)
@@ -888,7 +1143,16 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
       <div className="museum-wrap">
         {onBack && <button className="museum-exit" onClick={onBack} aria-label="Museum se peeche jao">←</button>}
         <button className="museum-skip" onClick={onDone} aria-label="Aakhri page par jao">Aakhri page ❤️</button>
-        <button className="museum-char" onClick={onChange}>Character badlo</button>
+        <div className="museum-rooms" aria-label={'Abhi: ' + room.label}>
+          {ROOMS.map((r) => (
+            <span key={r.id} className={'room-dot' + (r.id === room.id ? ' on' : '')}
+              title={r.label}>{r.label.split(' ')[0]}</span>
+          ))}
+        </div>
+        <motion.div key={room.id} className="museum-room-toast"
+          initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
+          {room.label}
+        </motion.div>
         <div className="museum-canvas" ref={mountRef} />
         {bubble && stage === 'walk' && (
           <motion.div key={bubble} className="museum-bubble"
@@ -922,7 +1186,7 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
         {stage === 'walk' && (
           <>
             <div className="museum-hint">
-              {nearArch ? 'Dil wala arch aa gaya! 💍' : '🎯 Dil wale arch tak jao'}
+              {nearArch ? 'Dil wala arch aa gaya! 💍' : room.id === 'propose' ? '🎯 Dil wale arch tak jao' : '➡️ Aage wale room me jao'}
             </div>
             <div className="game-pad" aria-label="Game controls">
               <span />
@@ -932,12 +1196,19 @@ function MuseumGame({ gender, onDone, onBack, onChange }) {
               <button className="pad-btn" aria-label="Peeche chalo" {...hold('fwd', -1)}>▼</button>
               <button className="pad-btn" aria-label="Right ghumo" {...hold('turn', -1)}>▶</button>
             </div>
-            <button
-              className={'btn propose-btn' + (nearArch ? ' ready' : '')}
-              onClick={() => api.current.startPropose && api.current.startPropose()}
-            >
-              {nearArch ? 'Propose karo 💍' : 'Propose 💍'}
-            </button>
+            <div className="museum-actions">
+              <button className="btn carry-btn"
+                onClick={() => api.current.toggleCarry && api.current.toggleCarry()}>
+                {carrying ? 'Neeche utaro 🤲' : 'God me uthao 🤗'}
+              </button>
+              <button
+                className={'btn propose-btn' + (nearArch ? ' ready' : '')}
+                onClick={() => api.current.startPropose && api.current.startPropose()}
+              >
+                {nearArch ? 'Propose karo 💍' : 'Propose 💍'}
+              </button>
+              <button className="museum-char" onClick={onChange}>Character badlo</button>
+            </div>
           </>
         )}
       </div>

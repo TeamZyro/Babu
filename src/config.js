@@ -6,6 +6,7 @@
 
 const config = {
   name: 'Babu',
+  creatorName: '', // sender ka naam — museum chat me yahi dikhta hai
   password: '1310',
   hint: '',
   signOff: 'Only Yours.',
@@ -79,6 +80,7 @@ const config = {
 export function applyDesign(design) {
   if (!design || typeof design !== 'object') return config
   if (typeof design.name === 'string' && design.name.trim()) config.name = design.name.trim()
+  if (typeof design.creatorName === 'string') config.creatorName = design.creatorName.trim().slice(0, 60)
   if (typeof design.password === 'string' && design.password) config.password = design.password
   if (typeof design.hint === 'string') config.hint = design.hint
   if (typeof design.signOff === 'string') config.signOff = design.signOff
@@ -125,6 +127,14 @@ export function applyDesign(design) {
     config.surprise.final = config.surprise.final.replace(/^My love,/, config.name + ',')
   }
   return config
+}
+
+// Companion (sender) ka display naam — kabhi recipient ka naam nahi.
+export function companionDisplayName() {
+  if (config.creatorName && config.creatorName.trim()) return config.creatorName.trim()
+  const so = (config.signOff || '').replace(/[.!❤️\s]+$/u, '').trim()
+  if (so && !/^only yours$/i.test(so) && so.toLowerCase() !== (config.name || '').toLowerCase()) return so
+  return 'Saathi'
 }
 
 export default config

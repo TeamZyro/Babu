@@ -174,52 +174,78 @@ button:focus-visible, input:focus-visible { outline:3px solid #b57edc; outline-o
 
 /* ===== 3D museum ===== */
 /* Full-screen game: fills the whole viewport, no page scroll. */
-.museum-full { position:fixed; inset:0; z-index:60; width:100vw; height:100dvh;
-  margin:0; padding:0; overflow:hidden; background:#2a1430; }
+/* Full-viewport game, but every overlay stays inside the safe area. */
+.museum-full { position:fixed; inset:0; z-index:60; width:100%; height:100dvh;
+  margin:0; padding:0; overflow:hidden; background:#2a1430; box-sizing:border-box; }
 .museum-wrap { position:absolute; inset:0; overflow:hidden; background:#3a1f38; }
 .museum-canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
-.museum-exit { position:absolute; top:max(.7rem, env(safe-area-inset-top)); left:.7rem; z-index:9;
-  width:2.7rem; height:2.7rem; border-radius:50%; border:2px solid rgba(255,255,255,.85);
-  background:rgba(60,20,45,.55); color:#fff; font-size:1.25rem; font-weight:800;
-  display:grid; place-items:center; backdrop-filter:blur(6px); cursor:pointer; }
-.museum-skip { position:absolute; top:max(.7rem, env(safe-area-inset-top)); right:.7rem; z-index:9;
-  border-radius:999px; border:2px solid rgba(255,255,255,.85); background:rgba(60,20,45,.55);
-  color:#ffe4ef; font:inherit; font-size:.85rem; font-weight:800; padding:.55rem .95rem;
-  backdrop-filter:blur(6px); cursor:pointer; }
-.museum-char { position:absolute; left:.9rem; bottom:5.2rem; z-index:6;
-  border-radius:999px; border:2px solid rgba(255,255,255,.7); background:rgba(60,20,45,.45);
-  color:#ffe4ef; font:inherit; font-size:.8rem; font-weight:700; padding:.45rem .85rem;
-  backdrop-filter:blur(6px); cursor:pointer; }
-.char-select-full { display:flex; flex-direction:column; align-items:center; justify-content:center;
-  padding:1.2rem; box-sizing:border-box; text-align:center; overflow:auto;
-  background:linear-gradient(180deg,#ffe4f1,#f3e2ff); }
 .museum-canvas canvas { display:block; }
-.museum-bubble { position:absolute; top:4.2rem; left:6%; right:6%;
-  background:rgba(255,250,252,.94); color:var(--plum); border-radius:18px; padding:.55rem .95rem; font-size:.95rem;
-  box-shadow:0 8px 24px rgba(60,20,45,.35); z-index:5; text-align:center; }
+.museum-exit { position:absolute; top:max(.6rem, env(safe-area-inset-top)); left:max(.6rem, env(safe-area-inset-left)); z-index:9;
+  width:2.6rem; height:2.6rem; border-radius:50%; border:2px solid rgba(255,255,255,.85);
+  background:rgba(60,20,45,.55); color:#fff; font-size:1.2rem; font-weight:800;
+  display:grid; place-items:center; backdrop-filter:blur(6px); cursor:pointer; }
+.museum-skip { position:absolute; top:max(.6rem, env(safe-area-inset-top)); right:max(.6rem, env(safe-area-inset-right)); z-index:9;
+  max-width:38vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  border-radius:999px; border:2px solid rgba(255,255,255,.85); background:rgba(60,20,45,.55);
+  color:#ffe4ef; font:inherit; font-size:.82rem; font-weight:800; padding:.5rem .8rem;
+  backdrop-filter:blur(6px); cursor:pointer; }
+.museum-rooms { position:absolute; top:max(.75rem, env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
+  z-index:8; display:flex; gap:.3rem; max-width:52vw; }
+.room-dot { width:1.7rem; height:1.7rem; border-radius:50%; display:grid; place-items:center; font-size:.85rem;
+  background:rgba(60,20,45,.45); border:1.5px solid rgba(255,255,255,.45); opacity:.75; }
+.room-dot.on { background:#f77fb2; border-color:#fff; opacity:1; transform:scale(1.15); }
+.museum-room-toast { position:absolute; top:calc(max(.6rem, env(safe-area-inset-top)) + 3.1rem);
+  left:0; right:0; margin:0 auto; width:fit-content; z-index:8; max-width:88vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  background:rgba(122,31,77,.82); color:#fff; border:1.5px solid rgba(255,217,138,.9);
+  border-radius:999px; padding:.38rem 1rem; font-weight:800; font-size:.92rem; backdrop-filter:blur(6px); }
+.museum-bubble { position:absolute; top:calc(max(.6rem, env(safe-area-inset-top)) + 6rem);
+  left:0; right:0; margin:0 auto; width:min(92vw, 26rem); box-sizing:border-box;
+  background:rgba(255,250,252,.94); color:var(--plum); border-radius:18px; padding:.55rem .95rem; font-size:.92rem;
+  line-height:1.4; overflow-wrap:break-word; box-shadow:0 8px 24px rgba(60,20,45,.35); z-index:5; text-align:center; }
 .museum-bubble::after { content:''; position:absolute; left:50%; bottom:-7px; transform:translateX(-50%);
   border:8px solid transparent; border-top-color:rgba(255,250,252,.94); border-bottom:0; }
-.museum-hint { position:absolute; top:8.6rem; right:.8rem; z-index:4; background:rgba(60,20,45,.55); color:#ffe4ef;
-  border-radius:999px; padding:.4rem .85rem; font-size:.82rem; font-weight:700; backdrop-filter:blur(6px); }
-.game-pad { position:absolute; right:.9rem; bottom:max(.9rem, env(safe-area-inset-bottom)); z-index:6; display:grid;
-  grid-template-columns:repeat(3,3.4rem); grid-template-rows:repeat(2,3.4rem); gap:.35rem; }
-.pad-btn { border-radius:50%; border:2px solid rgba(255,255,255,.8); background:rgba(255,228,239,.82);
-  color:#a8326e; font-size:1.25rem; font-weight:800; display:grid; place-items:center; padding:0;
+.museum-hint { position:absolute; top:calc(max(.6rem, env(safe-area-inset-top)) + 10.2rem);
+  right:max(.6rem, env(safe-area-inset-right)); z-index:4; max-width:70vw;
+  background:rgba(60,20,45,.55); color:#ffe4ef; border-radius:999px; padding:.38rem .8rem;
+  font-size:.8rem; font-weight:700; backdrop-filter:blur(6px); white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis; }
+.game-pad { position:absolute; right:max(.6rem, env(safe-area-inset-right));
+  bottom:max(.6rem, env(safe-area-inset-bottom)); z-index:6; display:grid;
+  grid-template-columns:repeat(3,3.15rem); grid-template-rows:repeat(2,3.15rem); gap:.32rem; }
+.pad-btn { border-radius:50%; border:2px solid rgba(255,255,255,.8); background:rgba(255,228,239,.85);
+  color:#a8326e; font-size:1.2rem; font-weight:800; display:grid; place-items:center; padding:0;
   box-shadow:0 6px 18px rgba(60,20,45,.4); touch-action:none; user-select:none; -webkit-user-select:none;
   -webkit-tap-highlight-color:transparent; }
 .pad-btn:active { background:#f77fb2; color:#fff; transform:scale(.93); }
-.propose-btn { position:absolute; left:.9rem; bottom:max(1.1rem, env(safe-area-inset-bottom)); z-index:6; font-size:1rem; }
+.museum-actions { position:absolute; left:max(.6rem, env(safe-area-inset-left));
+  bottom:max(.6rem, env(safe-area-inset-bottom)); z-index:6;
+  display:flex; flex-direction:column; gap:.45rem; align-items:flex-start; max-width:52vw; }
+.museum-actions .btn { max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.carry-btn { font-size:.95rem; }
+.propose-btn { font-size:.95rem; }
 .propose-btn.ready { animation:proposePulse 1s ease-in-out infinite; }
-@keyframes proposePulse { 50%{transform:scale(1.1); box-shadow:0 0 34px rgba(255,92,158,.95)} }
-.museum-overlay-text { position:absolute; top:16%; left:0; right:0; z-index:7; text-align:center; pointer-events:none;
+@keyframes proposePulse { 50%{transform:scale(1.08); box-shadow:0 0 34px rgba(255,92,158,.95)} }
+.museum-char { border-radius:999px; border:2px solid rgba(255,255,255,.7); background:rgba(60,20,45,.45);
+  color:#ffe4ef; font:inherit; font-size:.78rem; font-weight:700; padding:.42rem .8rem;
+  backdrop-filter:blur(6px); cursor:pointer; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.char-select-full { display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:1.2rem; box-sizing:border-box; text-align:center; overflow:auto;
+  background:linear-gradient(180deg,#ffe4f1,#f3e2ff); }
+.museum-overlay-text { position:absolute; top:16%; left:4%; right:4%; z-index:7; text-align:center; pointer-events:none;
   font-family:'Cormorant Garamond',serif; font-style:italic; font-weight:600; color:#fff;
   font-size:clamp(1.9rem,7vw,3.2rem); text-shadow:0 4px 24px rgba(180,30,100,.85), 0 0 44px rgba(255,92,158,.8); }
 .museum-overlay-text.kiss { font-size:clamp(3rem,12vw,5rem); }
-.museum-final { position:absolute; left:4%; right:4%; bottom:1rem; z-index:8;
-  max-width:34rem; margin:0 auto; max-height:88%; overflow:auto; padding:1rem 1.1rem 1.2rem; text-align:center;
-  background:rgba(255,246,250,.88); }
+.museum-final { position:absolute; left:4%; right:4%; bottom:max(1rem, env(safe-area-inset-bottom)); z-index:8;
+  max-width:34rem; margin:0 auto; max-height:82dvh; overflow:auto; padding:1rem 1.1rem 1.2rem; text-align:center;
+  background:rgba(255,246,250,.9); box-sizing:border-box; }
 .museum-final-msg { white-space:pre-line; font-family:'Cormorant Garamond',serif; font-style:italic;
-  font-size:1.12rem; line-height:1.45; margin:.4rem 0; }
+  font-size:1.12rem; line-height:1.45; margin:.4rem 0; overflow-wrap:break-word; }
+@media (max-width:380px) {
+  .game-pad { grid-template-columns:repeat(3,2.85rem); grid-template-rows:repeat(2,2.85rem); }
+  .museum-bubble { font-size:.86rem; }
+  .museum-skip { font-size:.76rem; padding:.45rem .65rem; }
+  .room-dot { width:1.45rem; height:1.45rem; font-size:.75rem; }
+}
 
 /* ===== creator / short-link ===== */
 .create-entry { color:#c2437f; font-weight:800; text-decoration:none; font-size:.95rem; }

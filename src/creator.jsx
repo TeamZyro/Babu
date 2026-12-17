@@ -8,7 +8,7 @@ import { MUSIC_PRESETS, startMusic, startUploadMusic, stopMusic } from './automu
 
 const MAX_PHOTOS = 6
 const MAX_LETTERS = 10
-const MAX_MUSIC_BYTES = 3 * 1024 * 1024 // 3 MB
+const MAX_MUSIC_BYTES = 6 * 1024 * 1024 // 6 MB
 
 // Resize/compress an uploaded photo in the browser so the design stays
 // small enough for MongoDB: max ~900px on the long side, JPEG.
@@ -45,6 +45,7 @@ function compressPhoto(file) {
 
 export function Creator({ basePath }) {
   const [name, setName] = useState('')
+  const [creatorName, setCreatorName] = useState('')
   const [password, setPassword] = useState('')
   const [hint, setHint] = useState('')
   const [signOff, setSignOff] = useState(cfg.signOff || 'Only Yours.')
@@ -57,6 +58,7 @@ export function Creator({ basePath }) {
   const [music, setMusic] = useState('piano')
   const [musicFile, setMusicFile] = useState('') // data URL
   const [musicName, setMusicName] = useState('')
+  const [musicSize, setMusicSize] = useState(0)
   const [previewing, setPreviewing] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -84,29 +86,39 @@ export function Creator({ basePath }) {
 
   const addMusicFile = (file) => {
     setError('')
+    if (musicRef.current) musicRef.current.value = ''
     if (!file) return
-    if (!file.type.startsWith('audio/')) {
-      setError('Music file choose karo — MP3, M4A, OGG ya WAV chalegi.')
+    const ext = (file.name.split('.').pop() || '').toLowerCase()
+    const mimeByExt = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', wav: 'audio/wav', webm: 'audio/webm', flac: 'audio/flac' }
+    const typeOk = file.type.startsWith('audio/') ||
+      ((file.type === '' || file.type === 'application/octet-stream') && mimeByExt[ext])
+    if (!typeOk) {
+      setError('Music file choose karo — MP3, M4A, AAC, OGG ya WAV chalegi.')
       return
     }
     if (file.size > MAX_MUSIC_BYTES) {
-      setError(`Music file bahut badi hai (${(file.size / 1024 / 1024).toFixed(1)} MB) — 3 MB tak ki chhoti file lagao, MP3 best rahegi.`)
+      setError(`Music file bahut badi hai (${(file.size / 1024 / 1024).toFixed(1)} MB) — 6 MB tak ki file lagao, MP3 best rahegi.`)
       return
     }
     const reader = new FileReader()
     reader.onload = () => {
       stopMusic(); setPreviewing(false)
-      setMusicFile(String(reader.result || ''))
+      let dataUrl = String(reader.result || '')
+      // Android kabhi type khaali/octet-stream deta hai — extension se sahi mime lagao
+      if (mimeByExt[ext] && !dataUrl.startsWith('data:audio/')) {
+        dataUrl = dataUrl.replace(/^data:[^;,]*/, 'data:' + mimeByExt[ext])
+      }
+      setMusicFile(dataUrl)
       setMusicName(file.name.slice(0, 120))
+      setMusicSize(file.size)
     }
     reader.onerror = () => setError('Music file padh nahi paya. Dusri file try karo.')
     reader.readAsDataURL(file)
-    if (musicRef.current) musicRef.current.value = ''
   }
 
   const removeMusicFile = () => {
     stopMusic(); setPreviewing(false)
-    setMusicFile(''); setMusicName('')
+    setMusicFile(''); setMusicName(''); setMusicSize(0)
   }
 
   const reasons = useMemo(
@@ -158,6 +170,7 @@ export function Creator({ basePath }) {
 
     const design = {
       name: name.trim(),
+      creatorName: creatorName.trim(),
       password: password.trim(),
       hint: hint.trim(),
       signOff: signOff.trim(),
@@ -229,6 +242,13 @@ export function Creator({ basePath }) {
           <span>Jiske liye bana rahe ho, uska naam *</span>
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60}
             placeholder="Jaise: Priya" autoComplete="off" />
+        </label>
+
+        <label className="field">
+          <span>Tumhara naam (jo chat me dikhega)</span>
+          <input value={creatorName} onChange={(e) => setCreatorName(e.target.value)} maxLength={60}
+            placeholder="Jaise: Arjun" autoComplete="off" />
+          <small>Museum me tumhara saathi character tumhare naam se baat karega — chat me yahi naam aayega.</small>
         </label>
 
         <label className="field">
@@ -331,7 +351,7 @@ export function Creator({ basePath }) {
             ))}
           </div>
           <div className="music-upload">
-            <input ref={musicRef} type="file" accept="audio/*" hidden
+            <input ref={musicRef} type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav,.webm,.flac" hidden
               onChange={(e) => addMusicFile(e.target.files?.[0])} />
             {!musicFile ? (
               <button type="button" className="btn btn-ghost small-btn"
@@ -340,7 +360,7 @@ export function Creator({ basePath }) {
               </button>
             ) : (
               <div className="music-file-row">
-                <span className="music-file-name">🎧 {musicName}</span>
+                <span className="music-file-name">✅ Music add ho gaya — 🎧 {musicName} ({(musicSize / 1024 / 1024).toFixed(1)} MB)</span>
                 <button type="button" className="btn btn-ghost small-btn" onClick={removeMusicFile}>
                   <Trash2 size={14} /> Hatao
                 </button>
@@ -349,7 +369,7 @@ export function Creator({ basePath }) {
             <small>
               {musicFile
                 ? 'Tumhari gallery wala music hi bajega — upar wale preset ki jagah yahi chalega.'
-                : 'Device se apna gaana bhi laga sakte ho (3 MB tak, MP3 best). Laga diya to preset ki jagah wahi bajega.'}
+                : 'Device se apna gaana bhi laga sakte ho (6 MB tak, MP3 best). Laga diya to preset ki jagah wahi bajega.'}
             </small>
           </div>
           {(musicFile || music !== 'none') && (

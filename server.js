@@ -21,7 +21,7 @@ import { MongoClient } from 'mongodb'
 
 const root = join(fileURLToPath(new URL('.', import.meta.url)), 'dist')
 const port = Number(process.env.PORT) || 3000
-const MAX_BODY = 8 * 1024 * 1024 // 8 MB
+const MAX_BODY = 16 * 1024 * 1024 // 16 MB (Mongo doc 16MB limit ke andar design rakho)
 
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -109,10 +109,10 @@ const str = (v, max, field) => {
 
 function validateMusicFile(value) {
   if (value === undefined || value === null || value === '') return ''
-  if (typeof value !== 'string' || value.length > 4200000) {
-    throw new ApiError(400, 'Music file bahut badi hai — 3 MB tak ki chhoti MP3 file lagao.')
+  if (typeof value !== 'string' || value.length > 8500000) {
+    throw new ApiError(400, 'Music file bahut badi hai — 6 MB tak ki MP3 file lagao.')
   }
-  if (!/^data:audio\/(mpeg|mp3|mp4|x-m4a|ogg|wav|webm);base64,[A-Za-z0-9+/=]+$/.test(value)) {
+  if (!/^data:audio\/(mpeg|mp3|mp4|x-m4a|aac|ogg|wav|webm|flac);base64,[A-Za-z0-9+/=]+$/.test(value)) {
     throw new ApiError(400, 'Music file ka format sahi nahi hai — MP3, M4A, OGG ya WAV lagao.')
   }
   return value
@@ -167,6 +167,7 @@ function cleanDesign(raw) {
 
   const design = {
     name,
+    creatorName: str(raw.creatorName, 60, 'Tumhara naam').trim(),
     password,
     hint: str(raw.hint, 120, 'Hint'),
     signOff: str(raw.signOff, 80, 'Sign-off'),
@@ -224,7 +225,7 @@ function readBody(req) {
       chunks.push(chunk)
     })
     req.on('end', () => {
-      if (tooBig) reject(new ApiError(413, 'Design bahut bada hai — photos ya music file chhoti karo (music 3 MB tak, photos kam rakho).'))
+      if (tooBig) reject(new ApiError(413, 'Design bahut bada hai — photos ya music file chhoti karo (music 6 MB tak, photos kam rakho).'))
       else resolve(Buffer.concat(chunks).toString('utf8'))
     })
     req.on('error', reject)
