@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Heart, Mail, ImagePlus, X, Music, ChevronDown, RotateCcw } from 'lucide-react'
+import { Heart, X, Music, RotateCcw } from 'lucide-react'
 import cfg from './config'
 import { Fliers, Flower } from './decor'
+import { ScratchCard, PhotoArt, RevealAllNote, captionFor } from './scratch'
 
 export function Floaters({ n = 18, kinds = ['heart', 'star', 'petal'], top = false }) {
   const items = useMemo(() => Array.from({ length: n }, (_, i) => ({
@@ -20,7 +21,7 @@ export function Floaters({ n = 18, kinds = ['heart', 'star', 'petal'], top = fal
   )
 }
 
-export function Gate({ onUnlock }) {
+export function Gate({ onUnlock, createHref }) {
   const [pw, setPw] = useState('')
   const [err, setErr] = useState(false)
   const [ok, setOk] = useState(false)
@@ -44,6 +45,11 @@ export function Gate({ onUnlock }) {
               onChange={(e) => { setPw(e.target.value); setErr(false) }} aria-label="Secret key" placeholder="••••" />
             <div className="err" role="alert">{err ? "Oops! That's not our magic key. Try again, sweetheart." : ''}</div>
             <button className="btn" type="submit"><Heart size={16} style={{ display: 'inline', marginRight: 6, verticalAlign: -2 }} fill="currentColor" />Unlock</button>
+            {createHref && (
+              <p style={{ margin: '1.1rem 0 0' }}>
+                <a className="create-entry" href={createHref}>💌 Apna link banao — kisi ke liye surprise design karo</a>
+              </p>
+            )}
           </form>
         ) : (
           <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
@@ -61,7 +67,7 @@ export function Nav() {
   return <nav className="nav" aria-label="Sections">{links.map(([id, t]) => <a key={id} href={'#' + id}>{t}</a>)}</nav>
 }
 
-export function Hero({ m }) {
+export function Hero({ m, onNext }) {
   const [taps, setTaps] = useState(0)
   return (
     <header id="home" className="hero">
@@ -70,36 +76,37 @@ export function Hero({ m }) {
       <button className="big-heart" onClick={() => setTaps(taps + 1)} aria-label="Tap the heart"><Heart /></button>
       <small aria-live="polite">{taps ? `You've tapped my heart ${taps} ${taps === 1 ? 'time' : 'times'}. It beats for you.` : 'Tap the heart.'}</small>
       <div style={{ display: 'flex', gap: '.8rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-        <a href="#memories" className="btn" style={{ textDecoration: 'none' }}>Enter Our Love Story</a>
+        <button className="btn" onClick={onNext}>Enter Our Love Story ❤️</button>
         <button className="btn btn-ghost" onClick={m.toggle} disabled={!m.has}><Music size={16} style={{ display: 'inline', marginRight: 6, verticalAlign: -2 }} />{m.has ? (m.playing ? 'Pause music' : 'Play our music') : 'Music not added yet'}</button>
       </div>
-      <ChevronDown aria-hidden style={{ opacity: .6 }} />
+      <p className="sub" style={{ margin: 0 }}>Ek-ek karke saari surprises khulengi — bas Next dabate jao 💖</p>
     </header>
   )
 }
 
 export function Gallery() {
   const [open, setOpen] = useState(null)
-  const Ph = ({ p }) => <div className="ph">{p.src ? <img src={p.src} alt={p.caption} loading="lazy" /> : <span><ImagePlus /><br />Your photo goes here</span>}</div>
+  const [revealed, setRevealed] = useState(() => new Set())
   return (
     <section id="memories" className="sec">
       <h2>Our Memories</h2>
-      <p className="sub">Little moments that mean the world.</p>
+      <p className="sub">Har photo par scratch karo — ungli ghumao, yaad khul jayegi. 💝</p>
       <div className="grid">
         {cfg.photos.map((p, i) => (
-          <button key={i} className="polaroid" style={{ '--r': (i % 2 ? 2.5 : -2.5) + 'deg' }} onClick={() => setOpen(p)} aria-label={'Open photo: ' + p.caption}>
-            <Ph p={p} /><div className="cap">{p.caption}</div>
-          </button>
+          <ScratchCard key={i} p={p} i={i}
+            onReveal={(idx) => setRevealed((s) => new Set(s).add(idx))}
+            onOpen={(photo, idx) => setOpen({ p: photo, i: idx })} />
         ))}
       </div>
+      <RevealAllNote done={revealed.size} total={cfg.photos.length} />
       <AnimatePresence>
         {open && (
           <motion.div className="lightbox" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(null)}>
             <motion.div className="lb-card" initial={{ scale: .8, rotate: -3 }} animate={{ scale: 1, rotate: 0 }} onClick={(e) => e.stopPropagation()}>
-              <Ph p={open} />
-              <div className="cap">{open.caption}</div>
-              {open.date && <small>{open.date}</small>}
-              {open.note && <p>{open.note}</p>}
+              <div className="ph"><PhotoArt p={open.p} i={open.i} big /></div>
+              <div className="cap">{captionFor(open.p, open.i)}</div>
+              {open.p.date && <small>{open.p.date}</small>}
+              {open.p.note && <p>{open.p.note}</p>}
               <button className="btn" style={{ marginTop: 10 }} onClick={() => setOpen(null)}>Close</button>
             </motion.div>
           </motion.div>
@@ -227,7 +234,7 @@ export function Countdown() {
   )
 }
 
-export function Final() {
+export function Final({ onRestart }) {
   return (
     <section id="final" className="sec final" style={{ position: 'relative' }}>
       <Floaters n={14} kinds={['petal', 'heart']} />
@@ -236,6 +243,11 @@ export function Final() {
       <p>{cfg.finalMessage}</p>
       <p style={{ marginTop: '1.4rem' }}>With all my love,<br />{cfg.signOff} ❤️</p>
       <div style={{ textAlign: 'center', marginTop: '1.5rem' }}><div className="big-heart" style={{ display: 'inline-block' }}><Heart /></div></div>
+      {onRestart && (
+        <div style={{ textAlign: 'center', marginTop: '1rem' }}>
+          <button className="btn" onClick={onRestart}>Shuru se phir dekho ↺</button>
+        </div>
+      )}
       <div className="foot-gap" />
     </section>
   )

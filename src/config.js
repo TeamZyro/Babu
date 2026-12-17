@@ -73,4 +73,39 @@ const config = {
 
   finalMessage: "I would still choose you.\nIn every lifetime, in every universe,\nthrough every beautiful and difficult moment,\nmy heart would find its way back to you.\n\nThis little world may be digital,\nbut the feelings behind it are real."
 }
+// Creator designs (from /s/:id links) are merged into this same object
+// before the journey renders, so every component that imports cfg
+// automatically shows the creator's name, photos, letters, etc.
+export function applyDesign(design) {
+  if (!design || typeof design !== 'object') return config
+  if (typeof design.name === 'string' && design.name.trim()) config.name = design.name.trim()
+  if (typeof design.password === 'string' && design.password) config.password = design.password
+  if (typeof design.signOff === 'string') config.signOff = design.signOff
+  if (Array.isArray(design.photos) && design.photos.length) {
+    config.photos = design.photos.slice(0, 6).map((p) => ({
+      src: typeof p?.src === 'string' ? p.src : '',
+      caption: typeof p?.caption === 'string' ? p.caption : '',
+      date: typeof p?.date === 'string' ? p.date : '',
+      note: typeof p?.note === 'string' ? p.note : '',
+    }))
+  }
+  if (Array.isArray(design.letters) && design.letters.length) {
+    config.letters = design.letters.map((l) => ({
+      title: typeof l?.title === 'string' ? l.title : '',
+      body: typeof l?.body === 'string' ? l.body : '',
+    })).filter((l) => l.title || l.body)
+  }
+  if (Array.isArray(design.reasons) && design.reasons.length) {
+    config.reasons = design.reasons.filter((r) => typeof r === 'string' && r.trim())
+  }
+  if (typeof design.meetingDate === 'string') config.meetingDate = design.meetingDate
+  if (typeof design.finalMessage === 'string' && design.finalMessage.trim()) {
+    config.finalMessage = design.finalMessage
+  }
+  if (design.surprise && typeof design.surprise === 'object') {
+    config.surprise = { ...config.surprise, ...design.surprise }
+  }
+  return config
+}
+
 export default config

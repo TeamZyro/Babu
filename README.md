@@ -26,3 +26,39 @@ browser dev tools can find it in the JavaScript, and your photos in `public/` ca
 direct URL. It is fine as a cute surprise gate. If you need real privacy, use server-side
 authentication (for example Netlify/Vercel password protection, Cloudflare Access, or your own backend)
 and serve photos only after login.
+
+## Journey update
+- After unlocking, the site is a step-by-step journey (one surprise per screen,
+  Next/Back buttons + progress dots): Welcome → Memories → Letters → Reasons →
+  Gift → Countdown → 3D Museum → Forever.
+- Memories are scratch cards: scratch with finger/mouse to reveal each photo
+  (auto-reveals at ~45%). Empty `src` shows pretty gradient art instead.
+- The 3D Love Museum (Three.js, lazy-loaded) lets the visitor pick Male/Female;
+  the companion is the opposite and follows them around a museum hall with
+  framed photos on the walls (real photos when `src` is set, art otherwise).
+  Move with on-screen game buttons or WASD/arrow keys. At the heart arch,
+  the Propose button plays a kneel → ring → kiss → final message sequence.
+
+## Creator + short links
+- `/create` (or `?create`): design a surprise in the browser — recipient
+  name, special key, sign-off, up to 6 uploaded photos with captions
+  (compressed client-side to ~900px JPEG), letters, reasons, meeting date,
+  final message — then "Link Generate Karo" creates a short `/s/<id>` link
+  with Copy + WhatsApp share buttons.
+- `/s/<id>`: recipient view. The design is fetched from the API and merged
+  into the site config before the journey renders (gate, scratch photos,
+  letters, museum frames all use the creator's design).
+- Root `/` keeps the default site from `src/config.js` and links to `/create`.
+- API (in `server.js`, suffix-matched so it also works under a hosting path
+  prefix like `/harshmanjjhi/babu`):
+  - `POST /api/pages` `{ design }` → `{ id, storage }` (7-char id)
+  - `GET /api/pages/:id` → `{ id, design, storage }` or 404
+  - `GET /api/health` → `{ ok, storage }`
+- Storage: set env `MONGO_URI` and designs are saved in MongoDB (db from the
+  URI, else `babu`; collection `pages`). Without `MONGO_URI`, an in-memory
+  fallback is used for local testing and links die on restart
+  (`storage: "memory"` in responses). Request bodies are capped at 8 MB and
+  designs are validated server-side.
+- Note: the special key is part of the design returned by the API and checked
+  in the browser, so — like the default site — it is a cute gate, not real
+  security. Anyone with the link can fetch the design.

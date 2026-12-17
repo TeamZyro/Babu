@@ -1,23 +1,155 @@
-import { useState } from 'react'
-import { AnimatePresence } from 'framer-motion'
-import cfg from './config'
+import { Suspense, lazy, useEffect, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { Heart as HeartIcon } from 'lucide-react'
+import cfg, { applyDesign } from './config'
+import { parseRoute, apiUrl, createLink } from './routing'
+import { Creator } from './creator'
 import { useMusic, Player } from './music'
-import { Fliers, Starfield, Divider, TapHearts } from './decor'
-import { Gate, Nav, Hero, Gallery, Letters, Reasons, Gift, Countdown, Final, Floaters } from './components'
+import { Fliers, Starfield, TapHearts } from './decor'
+import { Gate, Hero, Gallery, Letters, Reasons, Gift, Countdown, Final, Floaters } from './components'
+// lazy: three.js only loads when the museum step opens
+const Museum = lazy(() => import('./museum').then((m) => ({ default: m.Museum })))
+
+// Step-by-step journey: one surprise per screen, Next/Back + progress.
+const STEPS = [
+  { id: 'home', label: 'Welcome' },
+  { id: 'memories', label: 'Memories' },
+  { id: 'letters', label: 'Letters' },
+  { id: 'reasons', label: 'Reasons' },
+  { id: 'gift', label: 'Gift' },
+  { id: 'countdown', label: 'Countdown' },
+  { id: 'museum', label: '3D Museum' },
+  { id: 'final', label: 'Forever' },
+]
 
 export default function App() {
+  const [route] = useState(() => parseRoute())
+  // recipient links must load their design before the journey renders
+  const [designState, setDesignState] = useState(route.mode === 'recipient' ? 'loading' : 'ready')
   const [unlocked, setUnlocked] = useState(false)
+  const [step, setStep] = useState(0)
+  const [dir, setDir] = useState(1)
   const music = useMusic(cfg.music.tracks)
+
+  useEffect(() => {
+    if (route.mode !== 'recipient') return
+    let alive = true
+    fetch(apiUrl(route.basePath, '/' + encodeURIComponent(route.id)))
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}))
+        if (!alive) return
+        if (res.status === 404) { setDesignState('notfound'); return }
+        if (!res.ok || !data.design) { setDesignState('error'); return }
+        applyDesign(data.design)
+        document.title = `${cfg.name}'s Little Love Universe`
+        setDesignState('ready')
+      })
+      .catch(() => { if (alive) setDesignState('error') })
+    return () => { alive = false }
+  }, [route])
+
+  const go = (n) => {
+    const next = Math.max(0, Math.min(STEPS.length - 1, n))
+    setDir(next >= step ? 1 : -1)
+    setStep(next)
+  }
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [step])
+
+  if (route.mode === 'creator') {
+    return <><Creator basePath={route.basePath} /><TapHearts /></>
+  }
+  if (designState !== 'ready') {
+    return (
+      <div className="gate">
+        <Floaters n={22} />
+        <Fliers n={3} />
+        <div className="gate-card glass">
+          <div className="big-heart" style={{ display: 'inline-block' }}><HeartIcon /></div>
+          {designState === 'loading' && (
+            <><h1 style={{ fontSize: '1.8rem' }}>Surprise load ho raha hai… 💖</h1>
+            <p>Ek second, dil wala darwaza khul raha hai.</p></>
+          )}
+          {designState === 'notfound' && (
+            <><h1 style={{ fontSize: '1.8rem' }}>Ye link nahi mila 🥺</h1>
+            <p>Link galat ya purana ho sakta hai. Jisne bheja tha, usse naya link maang lo.</p>
+            <a className="btn" style={{ textDecoration: 'none', display: 'inline-block', marginTop: '.6rem' }}
+              href={createLink(route.basePath)}>Apna link banao 💌</a></>
+          )}
+          {designState === 'error' && (
+            <><h1 style={{ fontSize: '1.8rem' }}>Kuch gadbad ho gayi 😢</h1>
+            <p>Internet check karke page phir se kholo.</p>
+            <button className="btn" onClick={() => window.location.reload()}>Phir try karo</button></>
+          )}
+        </div>
+        <TapHearts />
+      </div>
+    )
+  }
+
+  const screens = [
+    <Hero key="home" m={music} onNext={() => go(1)} />,
+    <Gallery key="memories" />,
+    <Letters key="letters" />,
+    <Reasons key="reasons" />,
+    <Gift key="gift" />,
+    <Countdown key="countdown" />,
+    <Suspense key="museum" fallback={<section className="sec" style={{ textAlign: 'center' }}><h2>🏛️ Museum khul raha hai…</h2><p className="sub">Ek second, dil wale darwaze khul rahe hain 💖</p></section>}>
+      <Museum onDone={() => go(STEPS.length - 1)} />
+    </Suspense>,
+    <Final key="final" onRestart={() => go(0)} />,
+  ]
+
   return (
     <>
-      <AnimatePresence>{!unlocked && <Gate key="gate" onUnlock={() => setUnlocked(true)} />}</AnimatePresence>
+      <AnimatePresence>{!unlocked && (
+        <Gate key="gate" onUnlock={() => setUnlocked(true)}
+          createHref={route.mode === 'home' ? createLink(route.basePath) : null} />
+      )}</AnimatePresence>
       {unlocked && (
         <>
           <Starfield /><Floaters n={20} /><Fliers n={4} />
-          <Nav />
-          <main>
-            <Hero m={music} /><Gallery /><Divider /><Letters /><Divider /><Reasons /><Divider /><Gift /><Divider /><Countdown /><Divider /><Final />
+          <div className="journey-bar glass" role="navigation" aria-label="Journey progress">
+            <span className="journey-step">Step {step + 1} of {STEPS.length} · {STEPS[step].label}</span>
+            <span className="journey-dots">
+              {STEPS.map((s, i) => (
+                <button
+                  key={s.id}
+                  className={'jdot' + (i === step ? ' active' : i < step ? ' done' : '')}
+                  onClick={() => go(i)}
+                  aria-label={'Go to ' + s.label}
+                  aria-current={i === step ? 'step' : undefined}
+                >{i < step ? '♥' : '·'}</button>
+              ))}
+            </span>
+          </div>
+          <main className="journey-main">
+            <AnimatePresence mode="wait" custom={dir}>
+              <motion.div
+                key={STEPS[step].id}
+                initial={{ opacity: 0, x: 70 * dir, scale: 0.98 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                exit={{ opacity: 0, x: -70 * dir, scale: 0.98 }}
+                transition={{ duration: 0.45, ease: 'easeOut' }}
+              >
+                {screens[step]}
+              </motion.div>
+            </AnimatePresence>
           </main>
+          <div className="journey-nav">
+            <button className="btn btn-ghost" onClick={() => go(step - 1)} disabled={step === 0}>
+              ← Peeche
+            </button>
+            {step < STEPS.length - 1 ? (
+              <button className="btn" onClick={() => go(step + 1)}>
+                {step === STEPS.length - 2 ? 'Aakhri page ❤️' : 'Aage badho →'}
+              </button>
+            ) : (
+              <button className="btn" onClick={() => go(0)}>Shuru se ↺</button>
+            )}
+          </div>
         </>
       )}
       <TapHearts />

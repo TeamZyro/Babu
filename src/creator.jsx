@@ -1,0 +1,309 @@
+import { useMemo, useRef, useState } from 'react'
+import { Heart, ImagePlus, Link2, Copy, Check, Trash2, Plus, Sparkles, ArrowLeft } from 'lucide-react'
+import cfg from './config'
+import { apiUrl, shareLink } from './routing'
+import { Floaters } from './components'
+import { Fliers, Starfield } from './decor'
+
+const MAX_PHOTOS = 6
+const MAX_LETTERS = 10
+
+// Resize/compress an uploaded photo in the browser so the design stays
+// small enough for MongoDB: max ~900px on the long side, JPEG.
+function compressPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight))
+        const w = Math.max(1, Math.round(img.naturalWidth * scale))
+        const h = Math.max(1, Math.round(img.naturalHeight * scale))
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d')
+        ctx.fillStyle = '#fff'
+        ctx.fillRect(0, 0, w, h)
+        ctx.drawImage(img, 0, 0, w, h)
+        URL.revokeObjectURL(url)
+        resolve(canvas.toDataURL('image/jpeg', 0.82))
+      } catch (e) {
+        URL.revokeObjectURL(url)
+        reject(e)
+      }
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error('bad image'))
+    }
+    img.src = url
+  })
+}
+
+export function Creator({ basePath }) {
+  const [name, setName] = useState('')
+  const [password, setPassword] = useState('')
+  const [signOff, setSignOff] = useState(cfg.signOff || 'Only Yours.')
+  const [photos, setPhotos] = useState([])
+  const [letters, setLetters] = useState(() =>
+    cfg.letters.map((l) => ({ title: l.title, body: l.body })))
+  const [reasonsText, setReasonsText] = useState(() => cfg.reasons.join('\n'))
+  const [meetingDate, setMeetingDate] = useState('')
+  const [finalMessage, setFinalMessage] = useState(cfg.finalMessage)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const [result, setResult] = useState(null) // { link, storage }
+  const [copied, setCopied] = useState(false)
+  const fileRef = useRef(null)
+  const resultRef = useRef(null)
+
+  const reasons = useMemo(
+    () => reasonsText.split('\n').map((r) => r.trim()).filter(Boolean),
+    [reasonsText])
+
+  const addPhotos = async (files) => {
+    setError('')
+    const list = [...files].filter((f) => f.type.startsWith('image/'))
+    if (!list.length) {
+      setError('Photo file choose karo (JPG/PNG). Kuch phones ki HEIC photo yahan nahi khulti — screenshot leke wo upload kar do.')
+      return
+    }
+    const room = MAX_PHOTOS - photos.length
+    if (room <= 0) {
+      setError(`Zyada se zyada ${MAX_PHOTOS} photos hi dal sakte ho.`)
+      return
+    }
+    setPhotoBusy(true)
+    try {
+      const added = []
+      for (const file of list.slice(0, room)) {
+        const src = await compressPhoto(file)
+        added.push({ src, caption: '', date: '', note: '' })
+      }
+      setPhotos((p) => [...p, ...added].slice(0, MAX_PHOTOS))
+      if (list.length > room) setError(`Sirf pehli ${room} photo li gayi — total ${MAX_PHOTOS} se zyada nahi ho sakti.`)
+    } catch {
+      setError('Ek photo padh nahi paya. Dusri photo try karo (JPG/PNG best rahegi).')
+    } finally {
+      setPhotoBusy(false)
+      if (fileRef.current) fileRef.current.value = ''
+    }
+  }
+
+  const generate = async (e) => {
+    e.preventDefault()
+    setError('')
+    setResult(null)
+    setCopied(false)
+    if (!name.trim()) return setError('Jiske liye bana rahe ho, uska naam likho.')
+    if (!password.trim()) return setError('Ek special key (password) rakho — wahi dalne par surprise khulega.')
+    if (password.trim().length > 64) return setError('Special key thodi chhoti rakho (64 characters tak).')
+    const cleanLetters = letters
+      .map((l) => ({ title: l.title.trim(), body: l.body.trim() }))
+      .filter((l) => l.title || l.body)
+    if (!cleanLetters.length) return setError('Kam se kam ek letter to rakho.')
+    if (!finalMessage.trim()) return setError('Aakhri message khaali mat chhodo.')
+
+    const design = {
+      name: name.trim(),
+      password: password.trim(),
+      signOff: signOff.trim(),
+      photos,
+      letters: cleanLetters,
+      reasons,
+      meetingDate: meetingDate ? new Date(meetingDate).toISOString() : '',
+      finalMessage: finalMessage.trim(),
+    }
+    setBusy(true)
+    try {
+      const res = await fetch(apiUrl(basePath), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ design }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.id) {
+        throw new Error(data.error || 'Link nahi ban paya. Thodi der baad phir try karo.')
+      }
+      setResult({ link: shareLink(basePath, data.id), storage: data.storage })
+      setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80)
+    } catch (err) {
+      setError(err.message || 'Link nahi ban paya. Internet check karke phir try karo.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const copyLink = async () => {
+    if (!result) return
+    try {
+      await navigator.clipboard.writeText(result.link)
+    } catch {
+      const ta = document.createElement('textarea')
+      ta.value = result.link
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      ta.remove()
+    }
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2500)
+  }
+
+  const waText = result
+    ? encodeURIComponent(`Tumhare liye ek chhota sa surprise hai ${name.trim() ? name.trim() + ' ' : ''}💖\n${result.link}\nSpecial key tumhe pata hai… 😉`)
+    : ''
+
+  return (
+    <div className="creator">
+      <Starfield />
+      <Floaters n={16} />
+      <Fliers n={3} />
+      <form className="creator-card glass" onSubmit={generate} noValidate>
+        <a className="creator-back" href={basePath || '/'}><ArrowLeft size={16} /> Wapas</a>
+        <div className="big-heart" style={{ display: 'inline-block' }}><Heart /></div>
+        <h1 style={{ fontSize: '2rem' }}>Apna Love Link Banao 💌</h1>
+        <p className="sub" style={{ marginBottom: '1.2rem' }}>
+          Naam, photos aur letters design karo — phir ek chhota sa link banega.
+          Wo link jise bhejoge, use scratch photos, letters aur 3D museum wala poora surprise milega.
+        </p>
+
+        <label className="field">
+          <span>Jiske liye bana rahe ho, uska naam *</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60}
+            placeholder="Jaise: Barnali" autoComplete="off" />
+        </label>
+
+        <label className="field">
+          <span>Special key (password) *</span>
+          <input value={password} onChange={(e) => setPassword(e.target.value)} maxLength={64}
+            placeholder="Jaise koi date ya number" autoComplete="off" />
+          <small>Ye key use alag se bata dena — bina iske surprise nahi khulega.</small>
+        </label>
+
+        <label className="field">
+          <span>Tumhara sign-off</span>
+          <input value={signOff} onChange={(e) => setSignOff(e.target.value)} maxLength={80}
+            placeholder="Only Yours." autoComplete="off" />
+        </label>
+
+        <div className="field">
+          <span>Photos (zyada se zyada {MAX_PHOTOS}) — scratch karne par khulengi</span>
+          <div className="photo-grid">
+            {photos.map((p, i) => (
+              <div className="photo-item" key={i}>
+                <img src={p.src} alt={p.caption || `Photo ${i + 1}`} />
+                <input value={p.caption} maxLength={120} placeholder="Caption likho…"
+                  aria-label={`Photo ${i + 1} caption`}
+                  onChange={(e) => setPhotos((arr) => arr.map((x, k) => k === i ? { ...x, caption: e.target.value } : x))} />
+                <button type="button" className="photo-remove" aria-label={`Photo ${i + 1} hatao`}
+                  onClick={() => setPhotos((arr) => arr.filter((_, k) => k !== i))}>
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            ))}
+            {photos.length < MAX_PHOTOS && (
+              <button type="button" className="photo-add" disabled={photoBusy}
+                onClick={() => fileRef.current?.click()}>
+                <ImagePlus size={28} />
+                <b>{photoBusy ? 'Photo taiyaar ho rahi hai…' : 'Photo add karo'}</b>
+                <small>{photos.length}/{MAX_PHOTOS} photos</small>
+              </button>
+            )}
+          </div>
+          <input ref={fileRef} type="file" accept="image/*" multiple hidden
+            aria-label="Photos upload karo"
+            onChange={(e) => addPhotos(e.target.files)} />
+          <small>Photo nahi daloge to sundar gradient wale cards khulenge — chalega, lekin asli photo ka maza alag hai.</small>
+        </div>
+
+        <div className="field">
+          <span>Letters — “Open when…” wale</span>
+          {letters.map((l, i) => (
+            <div className="letter-edit" key={i}>
+              <div className="letter-edit-head">
+                <input value={l.title} maxLength={120} aria-label={`Letter ${i + 1} title`}
+                  onChange={(e) => setLetters((arr) => arr.map((x, k) => k === i ? { ...x, title: e.target.value } : x))} />
+                <button type="button" className="icon-btn" aria-label={`Letter ${i + 1} hatao`}
+                  onClick={() => setLetters((arr) => arr.filter((_, k) => k !== i))}>
+                  <Trash2 size={15} />
+                </button>
+              </div>
+              <textarea value={l.body} rows={4} maxLength={3000} aria-label={`Letter ${i + 1} body`}
+                onChange={(e) => setLetters((arr) => arr.map((x, k) => k === i ? { ...x, body: e.target.value } : x))} />
+            </div>
+          ))}
+          {letters.length < MAX_LETTERS && (
+            <button type="button" className="btn btn-ghost small-btn"
+              onClick={() => setLetters((arr) => [...arr, { title: 'Open when…', body: '' }])}>
+              <Plus size={15} /> Ek aur letter
+            </button>
+          )}
+        </div>
+
+        <label className="field">
+          <span>Reasons — ek line me ek reason ({reasons.length} reasons)</span>
+          <textarea value={reasonsText} rows={6} onChange={(e) => setReasonsText(e.target.value)} />
+          <small>Har tap par ek reason khulega. Chaho to kam-zyada kar lo.</small>
+        </label>
+
+        <label className="field">
+          <span>Agli mulaqat ki date (optional)</span>
+          <input type="datetime-local" value={meetingDate}
+            onChange={(e) => setMeetingDate(e.target.value)} />
+          <small>Date doge to countdown chalega.</small>
+        </label>
+
+        <label className="field">
+          <span>Aakhri message</span>
+          <textarea value={finalMessage} rows={5} maxLength={2000}
+            onChange={(e) => setFinalMessage(e.target.value)} />
+        </label>
+
+        <div className="creator-preview" aria-label="Chhota preview">
+          <Sparkles size={18} />
+          <p>
+            <b>{name.trim() || 'Uske'}</b> ke liye surprise taiyaar hai — {photos.length} photo
+            {photos.length === 1 ? '' : 's'}, {letters.length} letters, {reasons.length} reasons,
+            scratch cards aur 3D museum ke saath. 💖
+          </p>
+          {photos[0] && <img src={photos[0].src} alt="" />}
+        </div>
+
+        {error && <div className="creator-error" role="alert">{error}</div>}
+
+        <button className="btn creator-generate" type="submit" disabled={busy || photoBusy}>
+          <Link2 size={18} style={{ display: 'inline', marginRight: 7, verticalAlign: -3 }} />
+          {busy ? 'Link ban raha hai…' : 'Link Generate Karo 💖'}
+        </button>
+
+        {result && (
+          <div className="creator-result" ref={resultRef} role="status">
+            <h2 style={{ fontSize: '1.6rem' }}>Link ban gaya! 🎉</h2>
+            <p>Ye link bhej do — aur special key alag se bata dena.</p>
+            <div className="result-link">{result.link}</div>
+            <div className="result-actions">
+              <button type="button" className="btn" onClick={copyLink}>
+                {copied ? <Check size={16} style={{ display: 'inline', marginRight: 6, verticalAlign: -3 }} /> : <Copy size={16} style={{ display: 'inline', marginRight: 6, verticalAlign: -3 }} />}
+                {copied ? 'Copy ho gaya!' : 'Link Copy Karo'}
+              </button>
+              <a className="btn btn-ghost" style={{ textDecoration: 'none' }}
+                href={`https://wa.me/?text=${waText}`} target="_blank" rel="noreferrer">
+                WhatsApp par bhejo
+              </a>
+              <a className="btn btn-ghost" style={{ textDecoration: 'none' }}
+                href={result.link} target="_blank" rel="noreferrer">
+                Khud dekh lo 👀
+              </a>
+            </div>
+            {result.storage === 'memory' && (
+              <small className="result-note">Note: abhi test mode hai (database juda nahi hai) — server restart hote hi ye link kaam nahi karega.</small>
+            )}
+          </div>
+        )}
+      </form>
+    </div>
+  )
+}
