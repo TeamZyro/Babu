@@ -97,16 +97,6 @@ button:focus-visible, input:focus-visible { outline:3px solid #b57edc; outline-o
 /* final */
 .final p { white-space:pre-line; text-align:center; font-family:'Cormorant Garamond',serif; font-size:clamp(1.3rem,4.6vw,1.9rem); line-height:1.6; }
 
-/* player */
-.player { position:fixed; left:.6rem; right:.6rem; bottom:.6rem; z-index:50; display:flex; flex-wrap:wrap; align-items:center; gap:.5rem .8rem; padding:.6rem .8rem; max-width:720px; margin:0 auto; }
-.art { width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg,#f77fb2,#c59bff); display:grid; place-items:center; color:#fff; overflow:hidden; flex:none; }
-.art img { width:100%; height:100%; object-fit:cover; }
-.player .info { flex:1; min-width:100px; font-size:.85rem; line-height:1.2; } .player .info b { display:block; }
-.ctl { background:none; border:0; display:grid; place-items:center; padding:.3rem; }
-.player input[type=range] { accent-color:#e0629c; } .prog { flex:1 1 100%; } .vol { width:80px; }
-.foot-gap { height:7rem; }
-@media (prefers-reduced-motion:reduce){ *{animation:none!important; transition:none!important; scroll-behavior:auto!important} }
-
 /* polish pass */
 .aurora::before,.aurora::after { content:''; position:absolute; width:60vmax; height:60vmax; border-radius:50%; filter:blur(70px); opacity:.5; animation:blob 18s ease-in-out infinite alternate; }
 .aurora::before { background:#ffc2dd; top:-20vmax; left:-15vmax; }
@@ -183,26 +173,42 @@ button:focus-visible, input:focus-visible { outline:3px solid #b57edc; outline-o
 .char-card small { opacity:.85; line-height:1.45; }
 
 /* ===== 3D museum ===== */
-.museum-sec { max-width:980px; }
-.museum-wrap { position:relative; border-radius:26px; overflow:hidden; box-shadow:0 24px 60px rgba(90,30,70,.45);
-  border:3px solid rgba(255,255,255,.85); background:#3a1f38; }
-.museum-canvas { height:min(52vh,560px); min-height:380px; touch-action:none; }
+/* Full-screen game: fills the whole viewport, no page scroll. */
+.museum-full { position:fixed; inset:0; z-index:60; width:100vw; height:100dvh;
+  margin:0; padding:0; overflow:hidden; background:#2a1430; }
+.museum-wrap { position:absolute; inset:0; overflow:hidden; background:#3a1f38; }
+.museum-canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
+.museum-exit { position:absolute; top:max(.7rem, env(safe-area-inset-top)); left:.7rem; z-index:9;
+  width:2.7rem; height:2.7rem; border-radius:50%; border:2px solid rgba(255,255,255,.85);
+  background:rgba(60,20,45,.55); color:#fff; font-size:1.25rem; font-weight:800;
+  display:grid; place-items:center; backdrop-filter:blur(6px); cursor:pointer; }
+.museum-skip { position:absolute; top:max(.7rem, env(safe-area-inset-top)); right:.7rem; z-index:9;
+  border-radius:999px; border:2px solid rgba(255,255,255,.85); background:rgba(60,20,45,.55);
+  color:#ffe4ef; font:inherit; font-size:.85rem; font-weight:800; padding:.55rem .95rem;
+  backdrop-filter:blur(6px); cursor:pointer; }
+.museum-char { position:absolute; left:.9rem; bottom:5.2rem; z-index:6;
+  border-radius:999px; border:2px solid rgba(255,255,255,.7); background:rgba(60,20,45,.45);
+  color:#ffe4ef; font:inherit; font-size:.8rem; font-weight:700; padding:.45rem .85rem;
+  backdrop-filter:blur(6px); cursor:pointer; }
+.char-select-full { display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:1.2rem; box-sizing:border-box; text-align:center; overflow:auto;
+  background:linear-gradient(180deg,#ffe4f1,#f3e2ff); }
 .museum-canvas canvas { display:block; }
-.museum-bubble { position:absolute; top:.8rem; left:6%; right:6%;
+.museum-bubble { position:absolute; top:4.2rem; left:6%; right:6%;
   background:rgba(255,250,252,.94); color:var(--plum); border-radius:18px; padding:.55rem .95rem; font-size:.95rem;
   box-shadow:0 8px 24px rgba(60,20,45,.35); z-index:5; text-align:center; }
 .museum-bubble::after { content:''; position:absolute; left:50%; bottom:-7px; transform:translateX(-50%);
   border:8px solid transparent; border-top-color:rgba(255,250,252,.94); border-bottom:0; }
-.museum-hint { position:absolute; top:4.9rem; right:.8rem; z-index:4; background:rgba(60,20,45,.55); color:#ffe4ef;
+.museum-hint { position:absolute; top:8.6rem; right:.8rem; z-index:4; background:rgba(60,20,45,.55); color:#ffe4ef;
   border-radius:999px; padding:.4rem .85rem; font-size:.82rem; font-weight:700; backdrop-filter:blur(6px); }
-.game-pad { position:absolute; right:.9rem; bottom:.9rem; z-index:6; display:grid;
+.game-pad { position:absolute; right:.9rem; bottom:max(.9rem, env(safe-area-inset-bottom)); z-index:6; display:grid;
   grid-template-columns:repeat(3,3.4rem); grid-template-rows:repeat(2,3.4rem); gap:.35rem; }
 .pad-btn { border-radius:50%; border:2px solid rgba(255,255,255,.8); background:rgba(255,228,239,.82);
   color:#a8326e; font-size:1.25rem; font-weight:800; display:grid; place-items:center; padding:0;
   box-shadow:0 6px 18px rgba(60,20,45,.4); touch-action:none; user-select:none; -webkit-user-select:none;
   -webkit-tap-highlight-color:transparent; }
 .pad-btn:active { background:#f77fb2; color:#fff; transform:scale(.93); }
-.propose-btn { position:absolute; left:.9rem; bottom:1.1rem; z-index:6; font-size:1rem; }
+.propose-btn { position:absolute; left:.9rem; bottom:max(1.1rem, env(safe-area-inset-bottom)); z-index:6; font-size:1rem; }
 .propose-btn.ready { animation:proposePulse 1s ease-in-out infinite; }
 @keyframes proposePulse { 50%{transform:scale(1.1); box-shadow:0 0 34px rgba(255,92,158,.95)} }
 .museum-overlay-text { position:absolute; top:16%; left:0; right:0; z-index:7; text-align:center; pointer-events:none;
@@ -266,3 +272,12 @@ button:focus-visible, input:focus-visible { outline:3px solid #b57edc; outline-o
 .result-actions .btn { padding:.75rem 1.15rem; }
 .result-note { display:block; margin-top:.9rem; opacity:.75; line-height:1.45; }
 @media (max-width:380px) { .photo-grid { grid-template-columns:1fr 1fr; gap:.55rem; } }
+
+/* creator music selector */
+.music-grid { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; margin:.4rem 0 .6rem; }
+.music-card { text-align:left; border:2px solid rgba(224,98,156,.35); background:rgba(255,255,255,.55);
+  border-radius:14px; padding:.65rem .8rem; cursor:pointer; font:inherit; color:inherit; }
+.music-card b { display:block; font-size:.98rem; }
+.music-card small { display:block; margin-top:.15rem; opacity:.75; font-size:.8rem; line-height:1.35; }
+.music-card.selected { border-color:#e0629c; background:rgba(255,214,232,.75);
+  box-shadow:0 4px 14px rgba(224,98,156,.35); }

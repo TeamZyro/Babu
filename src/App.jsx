@@ -4,7 +4,7 @@ import { Heart as HeartIcon } from 'lucide-react'
 import cfg, { applyDesign } from './config'
 import { parseRoute, apiUrl, createLink } from './routing'
 import { Creator } from './creator'
-import { useMusic, Player } from './music'
+import { startMusic } from './automusic'
 import { Fliers, Starfield, TapHearts } from './decor'
 import { Gate, Hero, Gallery, Letters, Reasons, Gift, Countdown, Final, Floaters } from './components'
 // lazy: three.js only loads when the museum step opens
@@ -29,7 +29,6 @@ export default function App() {
   const [unlocked, setUnlocked] = useState(false)
   const [step, setStep] = useState(0)
   const [dir, setDir] = useState(1)
-  const music = useMusic(cfg.music.tracks)
 
   useEffect(() => {
     if (route.mode !== 'recipient') return
@@ -57,6 +56,20 @@ export default function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [step])
+
+  // Music autoplay: browsers need one interaction first, so start the
+  // creator-chosen preset on the recipient's first tap/keypress (the gate
+  // tap or special-key submit) and let it play through the whole journey.
+  useEffect(() => {
+    if (route.mode !== 'recipient' || designState !== 'ready') return
+    const start = () => startMusic(cfg.musicPreset)
+    window.addEventListener('pointerdown', start, { once: true })
+    window.addEventListener('keydown', start, { once: true })
+    return () => {
+      window.removeEventListener('pointerdown', start)
+      window.removeEventListener('keydown', start)
+    }
+  }, [route.mode, designState])
 
   if (route.mode === 'creator' || route.mode === 'home') {
     return <><Creator basePath={route.basePath} /><TapHearts /></>
@@ -90,14 +103,14 @@ export default function App() {
   }
 
   const screens = [
-    <Hero key="home" m={music} onNext={() => go(1)} />,
+    <Hero key="home" onNext={() => go(1)} />,
     <Gallery key="memories" />,
     <Letters key="letters" />,
     <Reasons key="reasons" />,
     <Gift key="gift" />,
     <Countdown key="countdown" />,
     <Suspense key="museum" fallback={<section className="sec" style={{ textAlign: 'center' }}><h2>🏛️ Museum khul raha hai…</h2><p className="sub">Ek second, dil wale darwaze khul rahe hain 💖</p></section>}>
-      <Museum onDone={() => go(STEPS.length - 1)} />
+      <Museum onDone={() => go(STEPS.length - 1)} onBack={() => go(STEPS.length - 3)} />
     </Suspense>,
     <Final key="final" onRestart={() => go(0)} />,
   ]
@@ -105,12 +118,13 @@ export default function App() {
   return (
     <>
       <AnimatePresence>{!unlocked && (
-        <Gate key="gate" onUnlock={() => setUnlocked(true)}
+        <Gate key="gate" onUnlock={() => { startMusic(cfg.musicPreset); setUnlocked(true) }}
           createHref={route.mode === 'home' ? createLink(route.basePath) : null} />
       )}</AnimatePresence>
       {unlocked && (
         <>
           <Starfield /><Floaters n={20} /><Fliers n={4} />
+          {STEPS[step].id !== 'museum' && (
           <div className="journey-bar glass" role="navigation" aria-label="Journey progress">
             <span className="journey-step">Step {step + 1} of {STEPS.length} · {STEPS[step].label}</span>
             <span className="journey-dots">
@@ -125,6 +139,7 @@ export default function App() {
               ))}
             </span>
           </div>
+          )}
           <main className="journey-main">
             <AnimatePresence mode="wait" custom={dir}>
               <motion.div
@@ -138,6 +153,7 @@ export default function App() {
               </motion.div>
             </AnimatePresence>
           </main>
+          {STEPS[step].id !== 'museum' && (
           <div className="journey-nav">
             <button className="btn btn-ghost" onClick={() => go(step - 1)} disabled={step === 0}>
               ← Peeche
@@ -150,11 +166,10 @@ export default function App() {
               <button className="btn" onClick={() => go(0)}>Shuru se ↺</button>
             )}
           </div>
+          )}
         </>
       )}
       <TapHearts />
-      {/* Player stays mounted always, so music never restarts */}
-      <div style={{ display: unlocked ? 'block' : 'none' }}><Player m={music} /></div>
     </>
   )
 }

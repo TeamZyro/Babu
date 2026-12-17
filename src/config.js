@@ -5,7 +5,7 @@
 // to anyone who inspects the site's JavaScript. See README.md.
 
 const config = {
-  name: 'Barnali',
+  name: 'Babu',
   password: '1310',
   hint: '',
   signOff: 'Only Yours.',
@@ -21,12 +21,9 @@ const config = {
     { src: '', caption: 'Add your caption', date: '', note: '' }
   ],
 
-  // Put audio in /public/music. Leave empty to hide playback (shows a hint).
-  music: {
-    tracks: [
-      // { title: 'Our Song', artist: 'Artist', src: '/music/song1.mp3', art: '/music/song1.jpg' }
-    ]
-  },
+  // Background music preset chosen by the creator; autoplays on the
+  // recipient's first tap/key submit. One of: piano, musicbox, violin, lofi, none.
+  musicPreset: 'piano',
 
   // ISO format, e.g. '2027-01-20T18:30:00'. Empty = no date shown.
   meetingDate: '',
@@ -62,14 +59,14 @@ const config = {
     "You make me want to hold on.","You bring out my best side.","You're beautiful when you're quiet.","You're beautiful when you're laughing.","You make me feel like enough.",
     "You never make me feel small.","You're a wonderful listener.","You make hard days easier.","You're my dream I get to live.","You make my world brighter.",
     "You understand without many words.","You're my favourite adventure.","You make me feel loved.","You are easy to love.","You're my calm and my spark.",
-    "You make me grateful every day.","You're the reason I smile at my phone.","You're a gift I never expected.","You make forever sound beautiful.","You're simply Barnali, and that's everything.",
+    "You make me grateful every day.","You're the reason I smile at my phone.","You're a gift I never expected.","You make forever sound beautiful.","You're simply you, and that's everything.",
     "You make my heart skip.","You're my favourite person.","You're my today and my tomorrow.","I'd choose you again and again.","Because it's you, always you."
   ],
 
   surprise: {
     message: "Among all the beautiful things in this world, you're my favourite.",
     button: 'One More Surprise...',
-    final: "Barnali,\n\nI don't have a grand speech.\nI just want you to know that every single day with you in my life is a gift.\n\nThank you for being you.\nI love you. Always.\n\nForever yours."
+    final: "My love,\n\nI don't have a grand speech.\nI just want you to know that every single day with you in my life is a gift.\n\nThank you for being you.\nI love you. Always.\n\nForever yours."
   },
 
   finalMessage: "I would still choose you.\nIn every lifetime, in every universe,\nthrough every beautiful and difficult moment,\nmy heart would find its way back to you.\n\nThis little world may be digital,\nbut the feelings behind it are real."
@@ -100,12 +97,26 @@ export function applyDesign(design) {
   if (Array.isArray(design.reasons) && design.reasons.length) {
     config.reasons = design.reasons.filter((r) => typeof r === 'string' && r.trim())
   }
+  if (typeof design.music === 'string' &&
+      ['piano', 'musicbox', 'violin', 'lofi', 'none'].includes(design.music)) {
+    config.musicPreset = design.music
+  }
   if (typeof design.meetingDate === 'string') config.meetingDate = design.meetingDate
   if (typeof design.finalMessage === 'string' && design.finalMessage.trim()) {
     config.finalMessage = design.finalMessage
   }
   if (design.surprise && typeof design.surprise === 'object') {
     config.surprise = { ...config.surprise, ...design.surprise }
+  }
+  // Purane saved designs me default naam reh gaya ho sakta hai — recipient
+  // ka naam hi har jagah dikhe, kisi aur ka nahi.
+  const swap = (t) => typeof t === 'string' ? t.replace(/\bBarnali\b/g, config.name) : t
+  config.reasons = config.reasons.map(swap)
+  config.letters = config.letters.map((l) => ({ title: swap(l.title), body: swap(l.body) }))
+  config.finalMessage = swap(config.finalMessage)
+  config.surprise = { ...config.surprise, message: swap(config.surprise.message), final: swap(config.surprise.final) }
+  if (!design.surprise && config.name && config.name !== 'Babu') {
+    config.surprise.final = config.surprise.final.replace(/^My love,/, config.name + ',')
   }
   return config
 }

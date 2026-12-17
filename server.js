@@ -13,6 +13,7 @@
 // Map so local dev/testing works — links then die on restart.
 import { createServer } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
+import { OG_PNG_BASE64 } from './src/og-image.js'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { randomBytes } from 'node:crypto'
@@ -162,6 +163,7 @@ function cleanDesign(raw) {
     letters,
     reasons,
     meetingDate,
+    music: ['piano', 'musicbox', 'violin', 'lofi', 'none'].includes(raw.music) ? raw.music : 'piano',
     finalMessage: str(raw.finalMessage, 2000, 'Aakhri message'),
   }
   if (raw.surprise && typeof raw.surprise === 'object') {
@@ -281,6 +283,12 @@ createServer(async (req, res) => {
     const health = /(?:^|\/)api\/health\/?$/.test(urlPath)
     if (api || health) {
       await handleApi(req, res, health ? 'health' : api[1])
+      return
+    }
+    if (/(?:^|\/)og\.png$/.test(urlPath) && (req.method === 'GET' || req.method === 'HEAD')) {
+      const body = Buffer.from(OG_PNG_BASE64, 'base64')
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' })
+      res.end(req.method === 'HEAD' ? undefined : body)
       return
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') {

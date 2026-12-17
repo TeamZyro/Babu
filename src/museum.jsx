@@ -262,16 +262,40 @@ const lerpAngle = (a, b, k) => {
   return a + d * k
 }
 
-export function Museum({ onDone }) {
-  const [gender, setGender] = useState(null) // player's gender
-  if (!gender) return <CharacterSelect onPick={setGender} />
-  return <MuseumGame gender={gender} onDone={onDone} onChange={() => setGender(null)} />
+// Full-screen game: layout fills the viewport even where native
+// fullscreen is unavailable (iOS Safari); where supported we also ask
+// for real fullscreen from the user's tap.
+function enterFullscreen() {
+  try {
+    const el = document.documentElement
+    if (el.requestFullscreen && !document.fullscreenElement) {
+      el.requestFullscreen().catch(() => {})
+    }
+  } catch { /* layout is already full-viewport */ }
+}
+function exitFullscreen() {
+  try {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+  } catch { /* ignore */ }
 }
 
-function CharacterSelect({ onPick }) {
+export function Museum({ onDone, onBack }) {
+  const [gender, setGender] = useState(null) // player's gender
+  if (!gender) {
+    return <CharacterSelect onBack={onBack}
+      onPick={(g) => { enterFullscreen(); setGender(g) }} />
+  }
+  return <MuseumGame gender={gender}
+    onDone={() => { exitFullscreen(); onDone() }}
+    onBack={onBack ? () => { exitFullscreen(); onBack() } : null}
+    onChange={() => setGender(null)} />
+}
+
+function CharacterSelect({ onPick, onBack }) {
   const [sel, setSel] = useState('male')
   return (
-    <section className="sec" style={{ textAlign: 'center' }}>
+    <section className="museum-full char-select-full" style={{ textAlign: 'center' }}>
+      {onBack && <button className="museum-exit" onClick={onBack} aria-label="Peeche jao">←</button>}
       <h2>🏛️ Love Museum</h2>
       <p className="sub">
         Last surprise — ek 3D museum jahan diwalo par tumhari yaadein lagi hain.
@@ -299,7 +323,7 @@ function CharacterSelect({ onPick }) {
   )
 }
 
-function MuseumGame({ gender, onDone, onChange }) {
+function MuseumGame({ gender, onDone, onBack, onChange }) {
   const mountRef = useRef(null)
   const input = useRef({ fwd: 0, turn: 0 })
   const api = useRef({})
@@ -329,6 +353,8 @@ function MuseumGame({ gender, onDone, onChange }) {
     }
     resize()
     window.addEventListener('resize', resize)
+    window.addEventListener('orientationchange', resize)
+    document.addEventListener('fullscreenchange', resize)
 
     // lights
     scene.add(new THREE.HemisphereLight(0xffe9f2, 0x6b4a7a, 0.95))
@@ -832,6 +858,8 @@ function MuseumGame({ gender, onDone, onChange }) {
     return () => {
       cancelAnimationFrame(raf)
       window.removeEventListener('resize', resize)
+      window.removeEventListener('orientationchange', resize)
+      document.removeEventListener('fullscreenchange', resize)
       window.removeEventListener('keydown', kd)
       window.removeEventListener('keyup', ku)
       scene.traverse((o) => {
@@ -856,13 +884,11 @@ function MuseumGame({ gender, onDone, onChange }) {
   })
 
   return (
-    <section className="sec museum-sec">
-      <h2>🏛️ Love Museum</h2>
-      <p className="sub">
-        {companionName} tumhare saath hai. Diwalo wali yaadein dekho,
-        phir laal carpet ke aakhir me dil wale arch tak jao. 💖
-      </p>
+    <section className="museum-full">
       <div className="museum-wrap">
+        {onBack && <button className="museum-exit" onClick={onBack} aria-label="Museum se peeche jao">←</button>}
+        <button className="museum-skip" onClick={onDone} aria-label="Aakhri page par jao">Aakhri page ❤️</button>
+        <button className="museum-char" onClick={onChange}>Character badlo</button>
         <div className="museum-canvas" ref={mountRef} />
         {bubble && stage === 'walk' && (
           <motion.div key={bubble} className="museum-bubble"
@@ -914,9 +940,6 @@ function MuseumGame({ gender, onDone, onChange }) {
             </button>
           </>
         )}
-      </div>
-      <div style={{ textAlign: 'center', marginTop: '.8rem' }}>
-        <button className="btn btn-ghost" onClick={onChange}>Character badlo</button>
       </div>
     </section>
   )

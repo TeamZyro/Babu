@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Heart, X, Music, RotateCcw } from 'lucide-react'
+import { Heart, X, RotateCcw } from 'lucide-react'
 import cfg from './config'
 import { Fliers, Flower } from './decor'
 import { ScratchCard, PhotoArt, RevealAllNote, captionFor } from './scratch'
@@ -68,7 +68,7 @@ export function Nav() {
   return <nav className="nav" aria-label="Sections">{links.map(([id, t]) => <a key={id} href={'#' + id}>{t}</a>)}</nav>
 }
 
-export function Hero({ m, onNext }) {
+export function Hero({ onNext }) {
   const [taps, setTaps] = useState(0)
   return (
     <header id="home" className="hero">
@@ -78,7 +78,6 @@ export function Hero({ m, onNext }) {
       <small aria-live="polite">{taps ? `You've tapped my heart ${taps} ${taps === 1 ? 'time' : 'times'}. It beats for you.` : 'Tap the heart.'}</small>
       <div style={{ display: 'flex', gap: '.8rem', flexWrap: 'wrap', justifyContent: 'center' }}>
         <button className="btn" onClick={onNext}>Enter Our Love Story ❤️</button>
-        <button className="btn btn-ghost" onClick={m.toggle} disabled={!m.has}><Music size={16} style={{ display: 'inline', marginRight: 6, verticalAlign: -2 }} />{m.has ? (m.playing ? 'Pause music' : 'Play our music') : 'Music not added yet'}</button>
       </div>
       <p className="sub" style={{ margin: 0 }}>Ek-ek karke saari surprises khulengi — bas Next dabate jao 💖</p>
     </header>

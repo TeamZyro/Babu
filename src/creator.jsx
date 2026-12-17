@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Heart, ImagePlus, Link2, Copy, Check, Trash2, Plus, Sparkles, ArrowLeft } from 'lucide-react'
 import cfg from './config'
 import { apiUrl, shareLink } from './routing'
 import { Floaters } from './components'
 import { Fliers, Starfield } from './decor'
+import { MUSIC_PRESETS, startMusic, stopMusic } from './automusic'
 
 const MAX_PHOTOS = 6
 const MAX_LETTERS = 10
@@ -52,6 +53,8 @@ export function Creator({ basePath }) {
   const [reasonsText, setReasonsText] = useState(() => cfg.reasons.join('\n'))
   const [meetingDate, setMeetingDate] = useState('')
   const [finalMessage, setFinalMessage] = useState(cfg.finalMessage)
+  const [music, setMusic] = useState('piano')
+  const [previewing, setPreviewing] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [photoBusy, setPhotoBusy] = useState(false)
@@ -59,6 +62,20 @@ export function Creator({ basePath }) {
   const [copied, setCopied] = useState(false)
   const fileRef = useRef(null)
   const resultRef = useRef(null)
+
+  useEffect(() => () => stopMusic(), [])
+
+  const togglePreview = () => {
+    if (previewing) { stopMusic(); setPreviewing(false) }
+    else if (music !== 'none') { startMusic(music); setPreviewing(true) }
+  }
+  const pickMusic = (id) => {
+    setMusic(id)
+    if (previewing) {
+      if (id === 'none') { stopMusic(); setPreviewing(false) }
+      else startMusic(id)
+    }
+  }
 
   const reasons = useMemo(
     () => reasonsText.split('\n').map((r) => r.trim()).filter(Boolean),
@@ -116,8 +133,10 @@ export function Creator({ basePath }) {
       letters: cleanLetters,
       reasons,
       meetingDate: meetingDate ? new Date(meetingDate).toISOString() : '',
+      music,
       finalMessage: finalMessage.trim(),
     }
+    stopMusic(); setPreviewing(false)
     setBusy(true)
     try {
       const res = await fetch(apiUrl(basePath), {
@@ -175,7 +194,7 @@ export function Creator({ basePath }) {
         <label className="field">
           <span>Jiske liye bana rahe ho, uska naam *</span>
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60}
-            placeholder="Jaise: Barnali" autoComplete="off" />
+            placeholder="Jaise: Priya" autoComplete="off" />
         </label>
 
         <label className="field">
@@ -264,6 +283,26 @@ export function Creator({ basePath }) {
             onChange={(e) => setMeetingDate(e.target.value)} />
           <small>Date doge to countdown chalega.</small>
         </label>
+
+        <div className="field">
+          <span>Background music — link khulte hi auto-play hoga 🎶</span>
+          <div className="music-grid" role="radiogroup" aria-label="Background music choose karo">
+            {MUSIC_PRESETS.map((p) => (
+              <button type="button" key={p.id} role="radio" aria-checked={music === p.id}
+                className={'music-card' + (music === p.id ? ' selected' : '')}
+                onClick={() => pickMusic(p.id)}>
+                <b>{p.label}</b>
+                <small>{p.desc}</small>
+              </button>
+            ))}
+          </div>
+          {music !== 'none' && (
+            <button type="button" className="btn btn-ghost small-btn" onClick={togglePreview}>
+              {previewing ? '⏹ Preview band karo' : '▶ Sun kar dekho'}
+            </button>
+          )}
+          <small>Jo music choose karoge, wahi uske link par apne aap bajega — koi play button nahi dabana padega.</small>
+        </div>
 
         <label className="field">
           <span>Aakhri message</span>
