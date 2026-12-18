@@ -17,6 +17,7 @@ import { Floaters } from './components'
 import { BirthdayCardArt } from './birthday'
 import { FriendshipCardArt } from './friendship'
 import { AnniversaryCardArt } from './anniversary'
+import { ValentineCardArt, VALENTINE_TYPES } from './valentine'
 
 const SETUP_MSG = 'Login is still being set up — you can still create a link without logging in 💖'
 
@@ -381,6 +382,20 @@ const LINK_TYPES = [
   },
 ]
 
+const valentineTypeOf = (type) => VALENTINE_TYPES.find((t) => t.type === type) || null
+
+// Date badge text for a Valentine Week card ("Feb 7" … "Feb 14"). Accepts a
+// ready-made label or an ISO date, whichever VALENTINE_TYPES provides.
+const valentineDateLabel = (date) => {
+  if (typeof date !== 'string' || !date.trim()) return ''
+  const iso = date.trim().match(/^\d{4}-(\d{2})-(\d{2})/)
+  if (iso) {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    return `${months[Number(iso[1]) - 1] || ''} ${Number(iso[2])}`.trim()
+  }
+  return date.trim()
+}
+
 // Dashboard comes first after login: choose a link type, see your drafts.
 export function DashboardPage({ account, basePath, navigate, onCreate, onOpenDraft }) {
   const { user, signOut } = account
@@ -430,6 +445,25 @@ export function DashboardPage({ account, basePath, navigate, onCreate, onOpenDra
           ))}
         </div>
 
+        <h2 className="flow-section">Valentine Week 💘</h2>
+        <p className="account-copy">Eight days of love, February 7 to 14 — pick a day and make a surprise for your special someone.</p>
+        <div className="type-grid">
+          {VALENTINE_TYPES.map((t) => (
+            <button key={t.type} type="button" className="type-card"
+              onClick={() => onCreate(t.type)}>
+              <ValentineCardArt type={t.type} />
+              {valentineDateLabel(t.date) && (
+                <span className="type-badge" style={{ marginTop: 0, alignSelf: 'flex-start' }}>
+                  📅 {valentineDateLabel(t.date)}
+                </span>
+              )}
+              <b>{t.emoji} {t.name}</b>
+              <small>{t.desc}</small>
+              <span className="type-cta">Create →</span>
+            </button>
+          ))}
+        </div>
+
         <h2 className="flow-section" id="drafts">📁 My drafts</h2>
         <p className="account-copy">Your saved designs — open one, edit it, and when it is ready, publish it and send the link.</p>
         <DraftList account={account} basePath={basePath} onOpen={onOpenDraft} />
@@ -444,14 +478,18 @@ const draftTitle = (design) => {
   if (design?.type === 'birthday') return name ? `🎂 Birthday for ${name}` : '🎂 Birthday draft'
   if (design?.type === 'friendship') return name ? `🤝 Friendship for ${name}` : '🤝 Friendship draft'
   if (design?.type === 'anniversary') return name ? `💍 Anniversary for ${name}` : '💍 Anniversary draft'
+  const valentine = valentineTypeOf(design?.type)
+  if (valentine) return name ? `${valentine.emoji} ${valentine.name} for ${name}` : `${valentine.emoji} ${valentine.name} draft`
   return name ? `Surprise for ${name}` : 'Untitled draft'
 }
 export const TYPE_BADGES = {
   love: '💌 Love Museum', birthday: '🎂 Birthday',
   friendship: '🤝 Friendship', anniversary: '💍 Anniversary',
+  ...Object.fromEntries(VALENTINE_TYPES.map((t) => [t.type, `${t.emoji} ${t.name}`])),
 }
 export const draftType = (draft) =>
-  ['birthday', 'friendship', 'anniversary'].includes(draft?.content?.design?.type)
+  ['birthday', 'friendship', 'anniversary',
+    ...VALENTINE_TYPES.map((t) => t.type)].includes(draft?.content?.design?.type)
     ? draft.content.design.type : 'love'
 
 const designBytes = (design) => new Blob([JSON.stringify(design || {})]).size
@@ -481,7 +519,8 @@ export async function saveDraft(account, { id, design, published }) {
     data = res.data
   }
   logActivity(client, account.user, published?.publishedId ? 'publish_link' : 'save_draft', {
-    type: ['birthday', 'friendship', 'anniversary'].includes(design?.type) ? design.type : 'love',
+    type: ['birthday', 'friendship', 'anniversary',
+      ...VALENTINE_TYPES.map((t) => t.type)].includes(design?.type) ? design.type : 'love',
     draftId: data.id,
     title: data.title,
     recipient: design?.name || '',
@@ -600,7 +639,9 @@ export function DraftList({ account, basePath, onOpen }) {
                               ? `Hey! 🤝 I made a little surprise for my favourite human ⭐\n${link}\nYou will find the hint at the gate… 😉`
                               : draftType(draft) === 'anniversary'
                                 ? `Happy Anniversary! 💖 I made a little surprise for you 🌹\n${link}\nYou will find the hint at the gate… 😉`
-                                : `I have a little surprise for you 💖\n${link}\nYou will find the hint at the gate… 😉`)}`}>
+                                : valentineTypeOf(draftType(draft))
+                                  ? `Happy ${valentineTypeOf(draftType(draft)).name}! ${valentineTypeOf(draftType(draft)).emoji} I made a little surprise for you 💘\n${link}\nYou will find the hint at the gate… 😉`
+                                  : `I have a little surprise for you 💖\n${link}\nYou will find the hint at the gate… 😉`)}`}>
                         WhatsApp
                       </a>
                     </>

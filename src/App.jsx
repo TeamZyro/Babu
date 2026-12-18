@@ -7,6 +7,7 @@ import { Creator } from './creator'
 import { BirthdayCreator, BIRTHDAY_STEPS, BirthdayScreen } from './birthday'
 import { FriendshipCreator, FRIENDSHIP_STEPS, FriendshipScreen } from './friendship'
 import { AnniversaryCreator, ANNIVERSARY_STEPS, AnniversaryScreen, ordinal } from './anniversary'
+import { ValentineCreator, VALENTINE_TYPES, VALENTINE_STEPS, ValentineScreen } from './valentine'
 import { useAccount, LoginPage, DashboardPage } from './account'
 import { AdminPage } from './admin'
 import { startMusic, startUploadMusic, toggleMusic } from './automusic'
@@ -16,10 +17,24 @@ import { Gate, Hero, Gallery, Letters, Reasons, Gift, Countdown, Final, Floaters
 const Museum = lazy(() => import('./museum').then((m) => ({ default: m.Museum })))
 
 // Step-by-step journey: one surprise per screen, Next/Back + progress.
-const CREATOR_MODES = ['creator', 'birthday-creator', 'friendship-creator', 'anniversary-creator']
+const CREATOR_MODES = ['creator', 'birthday-creator', 'friendship-creator', 'anniversary-creator',
+  ...VALENTINE_TYPES.map((t) => `${t.type}-creator`)]
 const CREATOR_PATHS = {
   love: '/create', birthday: '/create-birthday',
   friendship: '/create-friendship', anniversary: '/create-anniversary',
+  ...Object.fromEntries(VALENTINE_TYPES.map((t) => [t.type, t.route || `/create-${t.type}`])),
+}
+const valentineTypeOf = (type) => VALENTINE_TYPES.find((t) => t.type === type) || null
+// Label on the button that leads into each Valentine type's final screen.
+const VALENTINE_FINAL_LABELS = {
+  'rose-day': 'A rose for you 🌹',
+  'propose-day': 'The big question 💍',
+  'chocolate-day': 'Something sweet 🍫',
+  'teddy-day': 'A cuddly surprise 🧸',
+  'promise-day': 'My promise 🤞',
+  'hug-day': 'A warm hug 🤗',
+  'kiss-day': 'Sealed with a kiss 💋',
+  'valentine-day': 'Be mine 💘',
 }
 const STEPS = [
   { id: 'home', label: 'Welcome' },
@@ -82,22 +97,27 @@ export default function App() {
         if (!res.ok || !data.design) { setDesignState('error'); return }
         applyDesign(data.design)
         setDesignType(cfg.type)
+        const valentine = valentineTypeOf(cfg.type)
         document.title = cfg.type === 'birthday'
           ? `Happy Birthday, ${cfg.name}! 🎂`
           : cfg.type === 'friendship'
             ? `For My Favourite Human, ${cfg.name}! 🤝`
             : cfg.type === 'anniversary'
               ? `Happy${cfg.years ? ' ' + ordinal(cfg.years) : ''} Anniversary, ${cfg.name}! 💍`
-              : `${cfg.name}'s Little Love Universe`
+              : valentine
+                ? `Happy ${valentine.name}, ${cfg.name}! ${valentine.emoji}`
+                : `${cfg.name}'s Little Love Universe`
         setDesignState('ready')
       })
       .catch(() => { if (alive) setDesignState('error') })
     return () => { alive = false }
   }, [route])
 
+  const valentineSteps = VALENTINE_STEPS?.[designType]
   const steps = designType === 'birthday' ? BIRTHDAY_STEPS
     : designType === 'friendship' ? FRIENDSHIP_STEPS
     : designType === 'anniversary' ? ANNIVERSARY_STEPS
+    : Array.isArray(valentineSteps) && valentineSteps.length ? valentineSteps
     : STEPS
   const go = (n) => {
     const next = Math.max(0, Math.min(steps.length - 1, n))
@@ -187,6 +207,17 @@ export default function App() {
         </>
       )
     }
+    const valentineCreator = VALENTINE_TYPES.find((t) => route.mode === `${t.type}-creator`)
+    if (valentineCreator) {
+      return (
+        <>
+          <ValentineCreator key={editingDraft?.id || `new-${valentineCreator.type}`}
+            type={valentineCreator.type} basePath={route.basePath}
+            account={account} navigate={navigate} initialDraft={editingDraft} />
+          <TapHearts />
+        </>
+      )
+    }
     return (
       <>
         <Creator key={editingDraft?.id || 'new'} basePath={route.basePath} account={account}
@@ -236,6 +267,11 @@ export default function App() {
     : designType === 'anniversary'
     ? ANNIVERSARY_STEPS.map((s, i) => (
       <AnniversaryScreen key={s.id} stepId={s.id}
+        onNext={() => go(1)} onRestart={() => go(0)} onAdvance={() => go(i + 1)} />
+    ))
+    : valentineTypeOf(designType) && Array.isArray(valentineSteps) && valentineSteps.length
+    ? valentineSteps.map((s, i) => (
+      <ValentineScreen key={s.id} type={designType} stepId={s.id}
         onNext={() => go(1)} onRestart={() => go(0)} onAdvance={() => go(i + 1)} />
     ))
     : [
@@ -311,7 +347,7 @@ export default function App() {
                   ? (designType === 'birthday' ? 'Celebrate 🎉'
                     : designType === 'friendship' ? 'Forever friends ⭐'
                     : designType === 'anniversary' ? 'Forever 💖'
-                    : 'Last page ❤️')
+                    : VALENTINE_FINAL_LABELS[designType] || 'Last page ❤️')
                   : 'Next →'}
               </button>
             ) : (

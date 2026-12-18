@@ -5,7 +5,9 @@
 // to anyone who inspects the site's JavaScript. See README.md.
 
 const config = {
-  type: 'love', // 'love' | 'birthday' | 'friendship' | 'anniversary'
+  type: 'love', // 'love' | 'birthday' | 'friendship' | 'anniversary' |
+  // Valentine Week: 'rose-day' | 'propose-day' | 'chocolate-day' |
+  // 'teddy-day' | 'promise-day' | 'hug-day' | 'kiss-day' | 'valentine-day'
   name: 'Babu',
   creatorName: '', // sender ka naam — museum chat me yahi dikhta hai
   password: '1310',
@@ -25,6 +27,34 @@ const config = {
   vowMessage: '',
   milestones: [],
   quiz: [], // 3D game questions (friendship / anniversary)
+  // Valentine Week fields (defaults; any other extra string/number/boolean
+  // or note-card fields a Valentine creator saves are preserved generically
+  // by applyDesign below, so new fields need no config change)
+  roseColour: '',
+  accessory: '',
+  promiseText: '',
+  proposalText: '',
+  chocolateType: '',
+  hugMessage: '',
+  kissMessage: '',
+  notes: [],
+  // Extra fields the Valentine Week creators actually save
+  roseColor: '',
+  roseCount: '',
+  proposalPlace: '',
+  ringStyle: '',
+  chocolateFlavour: '',
+  chocolateCount: '',
+  teddyAccessory: '',
+  teddyName: '',
+  promiseTitle: '',
+  promiseDate: '',
+  hugStyle: '',
+  hugPlace: '',
+  kissStyle: '',
+  kissTarget: '',
+  valentinePlan: '',
+  valentinePlace: '',
 
   // Put images in /public/photos and use paths like '/photos/1.jpg'.
   // Leave src empty to show a "your photo goes here" placeholder.
@@ -92,17 +122,39 @@ const config = {
 // Creator designs (from /s/:id links) are merged into this same object
 // before the journey renders, so every component that imports cfg
 // automatically shows the creator's name, photos, letters, etc.
+export const VALENTINE_TYPE_IDS = ['rose-day', 'propose-day', 'chocolate-day',
+  'teddy-day', 'promise-day', 'hug-day', 'kiss-day', 'valentine-day']
+
+// Fields applyDesign handles explicitly; generic extra-field preservation
+// below must never overwrite these (or prototype-polluting keys).
+const RESERVED_DESIGN_KEYS = new Set([
+  'type', 'name', 'creatorName', 'password', 'hint', 'signOff', 'age',
+  'birthdayDate', 'theme', 'welcomeMessage', 'giftMessage', 'sinceDate',
+  'promiseMessage', 'years', 'togetherSince', 'vowMessage', 'milestones',
+  'quiz', 'photos', 'letters', 'reasons', 'music', 'musicFile', 'musicName',
+  'meetingDate', 'finalMessage', 'surprise', 'reasonsCompleteMessage',
+  '__proto__', 'constructor', 'prototype',
+])
+const VALENTINE_EXTRA_DEFAULTS = {
+  roseColour: '', accessory: '', promiseText: '', proposalText: '',
+  chocolateType: '', hugMessage: '', kissMessage: '', notes: [],
+  roseColor: '', roseCount: '', proposalPlace: '', ringStyle: '',
+  chocolateFlavour: '', chocolateCount: '', teddyAccessory: '', teddyName: '',
+  promiseTitle: '', promiseDate: '', hugStyle: '', hugPlace: '',
+  kissStyle: '', kissTarget: '', valentinePlan: '', valentinePlace: '',
+}
+
 export function applyDesign(design) {
   if (!design || typeof design !== 'object') return config
-  config.type = ['birthday', 'friendship', 'anniversary'].includes(design.type) ? design.type : 'love'
+  config.type = ['birthday', 'friendship', 'anniversary', ...VALENTINE_TYPE_IDS]
+    .includes(design.type) ? design.type : 'love'
   if (typeof design.name === 'string' && design.name.trim()) config.name = design.name.trim()
   if (design.age === '' || design.age == null) config.age = ''
   else if (Number.isFinite(Number(design.age))) config.age = Number(design.age)
   if (typeof design.birthdayDate === 'string') config.birthdayDate = design.birthdayDate.slice(0, 40)
-  if (typeof design.theme === 'string' &&
-      ['pink-gold', 'purple-party', 'blue-sky', 'rainbow',
-       'sunny-yellow', 'mint-fresh', 'sky-blue', 'coral-fun',
-       'rose-gold', 'royal-purple', 'classic-red', 'pearl-white'].includes(design.theme)) {
+  // Theme ids are kebab-case slugs (existing types + Valentine Week themes);
+  // a pattern keeps new theme ids working without an allowlist edit here.
+  if (typeof design.theme === 'string' && /^[a-z][a-z0-9-]{0,29}$/.test(design.theme)) {
     config.theme = design.theme
   }
   if (typeof design.sinceDate === 'string') config.sinceDate = design.sinceDate.slice(0, 40)
@@ -166,6 +218,29 @@ export function applyDesign(design) {
   }
   if (design.surprise && typeof design.surprise === 'object') {
     config.surprise = { ...config.surprise, ...design.surprise }
+  }
+  // Valentine Week (and any future type) extra fields: reset known extras
+  // to defaults, then preserve unknown extra fields safely — plain
+  // strings/numbers/booleans and note-card/string lists only, capped,
+  // never reserved or prototype-polluting keys, never nested objects.
+  Object.assign(config, VALENTINE_EXTRA_DEFAULTS, { notes: [] })
+  for (const [key, value] of Object.entries(design)) {
+    if (RESERVED_DESIGN_KEYS.has(key) || !/^[a-zA-Z][a-zA-Z0-9]{0,29}$/.test(key)) continue
+    if (typeof value === 'string') config[key] = value.slice(0, 2000)
+    else if (typeof value === 'number' && Number.isFinite(value)) config[key] = value
+    else if (typeof value === 'boolean') config[key] = value
+    else if (Array.isArray(value)) {
+      config[key] = value.slice(0, 12).map((item) => {
+        if (typeof item === 'string') return item.slice(0, 500)
+        if (item && typeof item === 'object' && !Array.isArray(item)) {
+          return {
+            title: typeof item.title === 'string' ? item.title.slice(0, 120) : '',
+            body: typeof item.body === 'string' ? item.body.slice(0, 3000) : '',
+          }
+        }
+        return null
+      }).filter((item) => item !== null && (typeof item === 'string' ? item.trim() : item.title || item.body))
+    }
   }
   // Purane saved designs me default naam reh gaya ho sakta hai — recipient
   // ka naam hi har jagah dikhe, kisi aur ka nahi.

@@ -1041,3 +1041,187 @@ button:focus-visible, input:focus-visible { outline:3px solid #b57edc; outline-o
   .journey-dots { gap:.08rem; }
   .jdot { width:1.32rem; height:1.32rem; font-size:.8rem; border-width:1.5px; }
 }
+
+/* ===== Valentine Week types (rose/propose/chocolate/teddy/promise/
+   hug/kiss/valentine — src/valentine.jsx, .vw-*; theme via --bd-*) ===== */
+.vw-sec { overflow:hidden; }
+.vw-sec, .vw-sec * { box-sizing:border-box; }
+.vw-sec .bd-title { white-space:pre-line; overflow-wrap:anywhere; }
+.sec.vw-sec > .vw-floaters { position:absolute; top:.2rem; left:0; right:0; height:2.6rem;
+  pointer-events:none; z-index:0; }
+.vw-floaters span { position:absolute; top:.4rem; font-size:1.25rem; opacity:.85;
+  animation:vw-twinkle 2.2s ease-in-out infinite; }
+@keyframes vw-twinkle { 0%,100%{transform:scale(1) rotate(-6deg); opacity:.55}
+  50%{transform:scale(1.3) rotate(8deg); opacity:1} }
+.vw-welcome-art { width:min(92vw,520px); margin:0 auto 1.1rem; }
+.vw-welcome-art .type-art { width:100%; margin:0; border-radius:22px;
+  border:3px solid rgba(255,255,255,.9); box-shadow:0 18px 44px rgba(160,50,100,.3); }
+.vw-reason-card { max-width:30rem; margin:1.2rem auto .4rem; padding:1.1rem 1.3rem; }
+.vw-reason-card p { margin:0; font-family:'Cormorant Garamond',serif; font-style:italic;
+  font-size:1.4rem; line-height:1.45; color:var(--bd-deep); overflow-wrap:anywhere; }
+.vw-hero .bd-gift-msg { max-width:32rem; margin-left:auto; margin-right:auto; }
+
+/* rose bouquet */
+.vw-bouquet { position:relative; width:min(92vw,430px); aspect-ratio:43/40;
+  margin:.4rem auto 0; }
+.vw-bouquet-stems { position:absolute; inset:0; width:100%; height:100%; }
+.vw-bouquet-wrap { position:absolute; left:50%; bottom:1%; transform:translateX(-50%);
+  width:48%; height:36%; z-index:1; display:grid; place-items:center;
+  background:linear-gradient(180deg,var(--bd-b),var(--bd-soft));
+  clip-path:polygon(0 0,100% 0,68% 100%,32% 100%);
+  filter:drop-shadow(0 14px 22px rgba(140,40,80,.3)); }
+.vw-bouquet-ribbon { font-size:2rem; margin-top:-18%; }
+.vw-rose { position:absolute; z-index:2; width:clamp(62px,19vw,92px); aspect-ratio:1;
+  transform:translate(-50%,-50%); border:0; background:none; padding:0; cursor:pointer;
+  -webkit-tap-highlight-color:transparent; animation:vw-sway 2.6s ease-in-out infinite; }
+.vw-rose svg { display:block; width:100%; height:100%;
+  filter:drop-shadow(0 10px 16px rgba(140,40,80,.35)); }
+.vw-rose.bloomed { animation:none; transform:translate(-50%,-50%) scale(1.1); }
+@keyframes vw-sway { 0%,100%{transform:translate(-50%,-50%) rotate(-3deg)}
+  50%{transform:translate(-50%,-54%) rotate(3deg)} }
+.vw-rose-tap { position:absolute; left:50%; bottom:-.15rem; transform:translateX(-50%);
+  font-size:.7rem; font-weight:900; letter-spacing:.08em; color:var(--bd-deep);
+  background:rgba(255,255,255,.9); border-radius:999px; padding:.12rem .55rem; }
+
+/* chocolate box */
+.vw-choc-box { width:min(92vw,460px); margin:.4rem auto 0; padding:1rem;
+  border-radius:28px; border:3px solid rgba(255,255,255,.9);
+  background:linear-gradient(160deg,#8a4b24,#5b3418 70%);
+  box-shadow:0 24px 48px rgba(90,45,20,.45); }
+.vw-choc-lid { display:flex; align-items:center; justify-content:center; gap:.55rem;
+  color:#ffe9f2; margin-bottom:.95rem; font-family:'Cormorant Garamond',serif; }
+.vw-choc-lid span { font-size:1.6rem; }
+.vw-choc-lid b { font-size:1.35rem; font-style:italic; overflow-wrap:anywhere; }
+.vw-choc-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.8rem; }
+.vw-choc { aspect-ratio:1; display:grid; place-items:center; cursor:pointer;
+  border:3px solid rgba(255,255,255,.85); font-size:1.7rem; padding:0;
+  box-shadow:0 10px 22px rgba(0,0,0,.35), inset 0 3px 8px rgba(255,255,255,.35);
+  -webkit-tap-highlight-color:transparent; animation:vw-choc-bob 2.4s ease-in-out infinite; }
+.vw-choc-round { border-radius:50%; }
+.vw-choc-square { border-radius:24%; }
+.vw-choc-heart { border-radius:58% 58% 52% 52%/64% 64% 42% 42%; }
+.vw-choc.opened { animation:none; transform:scale(.94);
+  background:radial-gradient(circle at 40% 35%,#fff7fb,#f9c5d5 80%);
+  border-style:dashed; border-color:#fff; }
+@keyframes vw-choc-bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+
+/* teddy squeeze */
+.vw-teddy-stage { position:relative; width:min(92vw,400px); margin:0 auto; }
+.vw-teddy-hearts { position:absolute; inset:0; pointer-events:none; z-index:2; }
+.vw-teddy-hearts i { position:absolute; font-style:normal; font-size:1.5rem;
+  animation:vw-float-heart 2.6s ease-in-out infinite; }
+@keyframes vw-float-heart { 0%,100%{transform:translateY(6px) scale(.92); opacity:.75}
+  50%{transform:translateY(-12px) scale(1.12); opacity:1} }
+.vw-teddy-btn { border:0; background:none; cursor:pointer; padding:0; width:100%;
+  -webkit-tap-highlight-color:transparent; }
+.vw-teddy-svg { display:block; width:min(78vw,320px); height:auto; margin:0 auto;
+  filter:drop-shadow(0 20px 32px rgba(140,80,40,.4)); transition:transform .18s ease; }
+.vw-teddy-btn:hover .vw-teddy-svg { transform:scale(1.02); }
+.vw-teddy-btn.squeezing .vw-teddy-svg { transform:scale(.92,1.05); }
+
+/* propose / valentine Yes-No */
+.vw-propose-scene svg { display:block; width:min(92vw,460px); height:auto; margin:0 auto; }
+.vw-big-heart svg { display:block; width:clamp(190px,56vw,270px); height:auto; margin:0 auto;
+  filter:drop-shadow(0 20px 34px rgba(190,20,80,.45)); animation:beat 1.8s infinite; }
+.vw-question { font-size:clamp(1.7rem,6vw,2.5rem); color:var(--bd-deep);
+  margin:.9rem auto .2rem; overflow-wrap:anywhere; }
+.vw-question-msg { margin:.5rem auto .8rem; }
+.vw-yesno-arena { position:relative; width:min(92vw,480px); height:190px;
+  margin:1rem auto 0; border-radius:26px; overflow:hidden;
+  background:linear-gradient(160deg,rgba(255,255,255,.85),var(--bd-soft));
+  border:2.5px dashed var(--bd-a); box-shadow:0 16px 36px rgba(160,50,100,.22); }
+.vw-yes-btn { position:absolute; left:6%; top:50%; z-index:2;
+  padding:.95rem 1.6rem; font-size:1.08rem; white-space:nowrap;
+  transition:transform .3s ease; }
+.vw-no-btn { position:absolute; z-index:1; transform:translateY(-50%);
+  max-width:36%; padding:.75rem 1rem; font-size:.95rem; line-height:1.25;
+  transition:left .35s ease, top .35s ease; }
+
+/* pinky promise + hug hold */
+.vw-hold-btn { display:flex; flex-direction:column; align-items:center; gap:.35rem;
+  margin:.4rem auto 1.2rem; padding:1.15rem 2.1rem; cursor:pointer;
+  border:3px solid rgba(255,255,255,.9); border-radius:28px; color:var(--bd-deep);
+  background:linear-gradient(160deg,#ffffff,var(--bd-b));
+  box-shadow:0 18px 38px rgba(140,40,80,.3);
+  touch-action:none; user-select:none; -webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent; font:inherit; }
+.vw-hold-btn:active { transform:scale(.97); }
+.vw-hold-btn b { font-size:1.08rem; }
+.vw-pinkies { display:flex; align-items:center; gap:.35rem; font-size:3.3rem; line-height:1; }
+.vw-pinky-l { transform:rotate(18deg); }
+.vw-pinky-r { transform:scaleX(-1) rotate(18deg); }
+.vw-pinky-link { font-size:1.7rem; animation:beat 1.3s infinite; }
+.vw-cert { margin-top:1.4rem; }
+.vw-hug-stage { position:relative; width:min(92vw,420px); height:196px; margin:0 auto; }
+.vw-hug-person { position:absolute; bottom:0; display:flex; flex-direction:column;
+  align-items:center; z-index:1; transition:transform .18s linear; }
+.vw-hug-left { left:7%; }
+.vw-hug-right { right:7%; }
+.vw-hug-face { font-style:normal; font-size:3rem; line-height:1; z-index:2;
+  filter:drop-shadow(0 8px 14px rgba(140,40,80,.35)); }
+.vw-hug-body { display:block; width:66px; height:76px; margin-top:-9px;
+  border-radius:34px 34px 18px 18px; border:3px solid rgba(255,255,255,.9);
+  box-shadow:0 14px 28px rgba(140,40,80,.3); }
+.vw-hug-body-a { background:linear-gradient(180deg,#7dd3fc,#0284c7); }
+.vw-hug-body-b { background:linear-gradient(180deg,var(--bd-b),var(--bd-a)); }
+.vw-hug-person small { margin-top:.4rem; font-weight:900; color:var(--bd-deep);
+  background:rgba(255,255,255,.92); border-radius:999px; padding:.14rem .65rem;
+  max-width:7rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.vw-hug-heart { position:absolute; left:50%; top:34%; transform:translate(-50%,-50%);
+  font-size:2.1rem; animation:beat 1.4s infinite; z-index:2; }
+.vw-hug-heart.full { font-size:3.2rem; }
+.vw-hug-btn { margin-bottom:1.2rem; }
+
+/* flying kisses */
+.vw-kiss-arena { position:relative; width:min(92vw,480px); height:330px; margin:.4rem auto 0;
+  border-radius:28px; overflow:hidden; border:3px solid rgba(255,255,255,.9);
+  background:radial-gradient(circle at 82% 12%,rgba(255,243,201,.55),transparent 34%),
+    linear-gradient(165deg,var(--bd-deep),var(--bd-a) 78%);
+  box-shadow:0 24px 48px rgba(120,30,80,.42); }
+.vw-kiss-moon { position:absolute; right:6%; top:5%; font-size:2rem; }
+.vw-kiss { position:absolute; width:64px; height:64px; border-radius:50%; padding:0;
+  display:grid; place-items:center; font-size:1.9rem; cursor:pointer;
+  border:2.5px solid #ffffff; background:rgba(255,255,255,.94);
+  box-shadow:0 12px 26px rgba(60,10,45,.4);
+  transform:translate(-50%,-50%); -webkit-tap-highlight-color:transparent;
+  animation:vw-kiss-float 2.3s ease-in-out infinite; }
+@keyframes vw-kiss-float { 0%,100%{transform:translate(-50%,-56%) rotate(-5deg)}
+  50%{transform:translate(-50%,-42%) rotate(5deg)} }
+
+/* final rain */
+.sec.vw-sec > .vw-rain { position:absolute; inset:0; overflow:hidden;
+  pointer-events:none; z-index:0; }
+.vw-rain span { position:absolute; top:-8%; opacity:0;
+  animation:vw-rain-fall 5.5s ease-in infinite; }
+@keyframes vw-rain-fall { 0%{transform:translateY(0) rotate(-8deg); opacity:0}
+  12%{opacity:.95} 100%{transform:translateY(72vh) rotate(14deg); opacity:0} }
+.vw-final-special { max-width:32rem; margin:1.2rem auto .4rem; white-space:pre-line; }
+
+@media (max-width:480px) {
+  .vw-sec .bd-title { font-size:clamp(2rem,10.5vw,3.1rem); }
+  .vw-choc-grid { gap:.55rem; }
+  .vw-choc { font-size:1.4rem; }
+  .vw-yesno-arena { height:210px; }
+  .vw-yes-btn { left:4%; padding:.85rem 1.25rem; }
+  .vw-kiss-arena { height:300px; }
+  .vw-kiss { width:56px; height:56px; font-size:1.65rem; }
+  .vw-hug-stage { height:178px; }
+  .vw-hug-left { left:2%; }
+  .vw-hug-right { right:2%; }
+  .vw-hug-face { font-size:2.5rem; }
+  .vw-hug-body { width:56px; height:66px; }
+  .vw-pinkies { font-size:2.7rem; }
+}
+@media (max-height:520px) {
+  .vw-bouquet { width:min(72vw,330px); }
+  .vw-kiss-arena { height:240px; }
+  .vw-yesno-arena { height:160px; }
+  .vw-teddy-svg { width:min(52vw,220px); }
+  .vw-big-heart svg { width:170px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .vw-floaters span, .vw-rose, .vw-choc, .vw-teddy-hearts i, .vw-pinky-link,
+  .vw-hug-heart, .vw-kiss, .vw-big-heart svg { animation:none !important; }
+  .vw-rain span { animation:none !important; opacity:.3; top:3%; }
+  .vw-no-btn, .vw-yes-btn, .vw-hug-person, .vw-teddy-svg { transition:none !important; }
+}

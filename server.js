@@ -169,7 +169,10 @@ function cleanDesign(raw) {
     throw new ApiError(400, 'Meeting date is not valid.')
   }
 
-  const type = ['birthday', 'friendship', 'anniversary'].includes(raw.type) ? raw.type : 'love'
+  const VALENTINE_TYPES = ['rose-day', 'propose-day', 'chocolate-day', 'teddy-day',
+    'promise-day', 'hug-day', 'kiss-day', 'valentine-day']
+  const type = ['birthday', 'friendship', 'anniversary', ...VALENTINE_TYPES]
+    .includes(raw.type) ? raw.type : 'love'
   let age = ''
   if (raw.age !== undefined && raw.age !== null && raw.age !== '') {
     age = Number(raw.age)
@@ -234,9 +237,9 @@ function cleanDesign(raw) {
     meetingDate,
     age,
     birthdayDate,
-    theme: ['pink-gold', 'purple-party', 'blue-sky', 'rainbow',
-      'sunny-yellow', 'mint-fresh', 'sky-blue', 'coral-fun',
-      'rose-gold', 'royal-purple', 'classic-red', 'pearl-white'].includes(raw.theme)
+    // Theme ids are kebab-case slugs; a pattern accepts existing themes and
+    // Valentine Week theme ids without an allowlist edit for each new theme.
+    theme: typeof raw.theme === 'string' && /^[a-z][a-z0-9-]{0,29}$/.test(raw.theme)
       ? raw.theme
       : type === 'friendship' ? 'sunny-yellow' : type === 'anniversary' ? 'rose-gold' : 'pink-gold',
     welcomeMessage: str(raw.welcomeMessage, 500, 'Welcome message'),
@@ -258,6 +261,47 @@ function cleanDesign(raw) {
       button: str(raw.surprise.button, 80, 'Surprise button'),
       final: str(raw.surprise.final, 2000, 'Surprise final'),
     }
+  }
+  // Valentine Week (and any future type) extra fields — e.g. roseColour,
+  // accessory, promiseText: preserve unknown fields safely with caps.
+  // Plain strings/numbers/booleans and note-card/string lists only;
+  // reserved and prototype-polluting keys are never copied, nested
+  // objects are dropped, and oversized values are rejected like the
+  // explicitly validated fields above.
+  const RESERVED = new Set([
+    'type', 'name', 'creatorName', 'password', 'hint', 'signOff', 'age',
+    'birthdayDate', 'theme', 'welcomeMessage', 'giftMessage', 'sinceDate',
+    'promiseMessage', 'years', 'togetherSince', 'vowMessage', 'milestones',
+    'quiz', 'photos', 'letters', 'reasons', 'music', 'musicFile', 'musicName',
+    'meetingDate', 'finalMessage', 'surprise',
+    '__proto__', 'constructor', 'prototype',
+  ])
+  let extraCount = 0
+  for (const [key, value] of Object.entries(raw)) {
+    if (RESERVED.has(key) || value === undefined || value === null) continue
+    if (!/^[a-zA-Z][a-zA-Z0-9]{0,29}$/.test(key)) continue
+    if (++extraCount > 24) throw new ApiError(400, 'This design has too many extra fields.')
+    if (typeof value === 'string') {
+      design[key] = str(value, 2000, 'Extra field')
+    } else if (typeof value === 'number') {
+      if (!Number.isFinite(value)) throw new ApiError(400, 'An extra field is not valid.')
+      design[key] = value
+    } else if (typeof value === 'boolean') {
+      design[key] = value
+    } else if (Array.isArray(value)) {
+      if (value.length > 12) throw new ApiError(400, 'You can add up to 12 notes.')
+      design[key] = value.map((item) => {
+        if (typeof item === 'string') return str(item, 500, 'Note')
+        if (item && typeof item === 'object' && !Array.isArray(item)) {
+          return {
+            title: str(item.title, 120, 'Note title'),
+            body: str(item.body, 3000, 'Note'),
+          }
+        }
+        throw new ApiError(400, 'A note is not valid.')
+      }).filter((item) => (typeof item === 'string' ? item.trim() : item.title.trim() || item.body.trim()))
+    }
+    // nested objects are dropped, never stored
   }
   return design
 }

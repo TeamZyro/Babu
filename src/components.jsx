@@ -21,6 +21,16 @@ export function Floaters({ n = 18, kinds = ['heart', 'star', 'petal'], top = fal
   )
 }
 
+const VW_GATE = {
+  'rose-day': ['🌹', 'A rose is waiting for you'],
+  'propose-day': ['💍', 'A question is waiting for you'],
+  'chocolate-day': ['🍫', 'Something sweet is waiting for you'],
+  'teddy-day': ['🧸', 'A cuddly surprise is waiting for you'],
+  'promise-day': ['🤞', 'A promise is waiting for you'],
+  'hug-day': ['🫂', 'A warm hug is waiting for you'],
+  'kiss-day': ['💋', 'A flying kiss is waiting for you'],
+  'valentine-day': ['❤️', 'Happy Valentine\'s Day'],
+}
 export function Gate({ onUnlock, createHref }) {
   const [pw, setPw] = useState('')
   const [err, setErr] = useState(false)
@@ -45,7 +55,7 @@ export function Gate({ onUnlock, createHref }) {
                 ? `A surprise for my favourite human, ${cfg.name}! 🤝`
                 : cfg.type === 'anniversary'
                   ? `Happy Anniversary, ${cfg.name}! 💍`
-                  : `A little surprise is waiting for you, ${cfg.name}...`}</h1>
+                  : VW_GATE[cfg.type] ? `${VW_GATE[cfg.type][1]}, ${cfg.name}! ${VW_GATE[cfg.type][0]}` : `A little surprise is waiting for you, ${cfg.name}...`}</h1>
             <p>{cfg.type === 'birthday'
               ? 'Enter your special key to start the party.'
               : cfg.type === 'friendship'
@@ -73,7 +83,7 @@ export function Gate({ onUnlock, createHref }) {
                 ? `Hey bestie, ${cfg.name}! ⭐`
                 : cfg.type === 'anniversary'
                   ? `Happy Anniversary, ${cfg.name}! 💖`
-                  : `Welcome to your little universe, ${cfg.name}! ❤️`}</h1>
+                  : VW_GATE[cfg.type] ? `${VW_GATE[cfg.type][1]}, ${cfg.name}! ${VW_GATE[cfg.type][0]}` : `Welcome to your little universe, ${cfg.name}! ❤️`}</h1>
           </motion.div>
         )}
       </div>
