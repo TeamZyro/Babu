@@ -127,9 +127,7 @@ function cleanDesign(raw) {
     throw new ApiError(400, 'Design not found.')
   }
   const name = str(raw.name, 60, 'Name').trim()
-  const password = str(raw.password, 64, 'Special key').trim()
   if (!name) throw new ApiError(400, 'Name is required.')
-  if (!password) throw new ApiError(400, 'Special key is required.')
 
   const photosIn = raw.photos === undefined ? [] : raw.photos
   if (!Array.isArray(photosIn) || photosIn.length > 10) {
@@ -174,6 +172,11 @@ function cleanDesign(raw) {
   const SEASONAL_TYPES = ['christmas', 'new-year']
   const type = ['birthday', 'friendship', 'anniversary', ...SEASONAL_TYPES, ...VALENTINE_TYPES]
     .includes(raw.type) ? raw.type : 'love'
+  // Special key only for Love Museum / Birthday / Anniversary; strip it
+  // (and the hint) for every other type.
+  const needsKey = ['love', 'birthday', 'anniversary'].includes(type)
+  const password = needsKey ? str(raw.password, 64, 'Special key').trim() : ''
+  if (needsKey && !password) throw new ApiError(400, 'Special key is required.')
   let age = ''
   if (raw.age !== undefined && raw.age !== null && raw.age !== '') {
     age = Number(raw.age)
@@ -230,7 +233,7 @@ function cleanDesign(raw) {
     name,
     creatorName: str(raw.creatorName, 60, 'Your name').trim(),
     password,
-    hint: str(raw.hint, 120, 'Hint'),
+    hint: needsKey ? str(raw.hint, 120, 'Hint') : '',
     signOff: str(raw.signOff, 80, 'Sign-off'),
     photos,
     letters,

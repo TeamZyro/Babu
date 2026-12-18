@@ -130,6 +130,10 @@ const config = {
 export const VALENTINE_TYPE_IDS = ['rose-day', 'propose-day', 'chocolate-day',
   'teddy-day', 'promise-day', 'hug-day', 'kiss-day', 'valentine-day']
 export const SEASONAL_TYPE_IDS = ['christmas', 'new-year']
+// Special key + hint gate ONLY for these types; every other type's
+// recipient link opens directly with no key.
+export const KEY_TYPE_IDS = ['love', 'birthday', 'anniversary']
+export const hasSpecialKey = (type) => KEY_TYPE_IDS.includes(type || 'love')
 
 // Fields applyDesign handles explicitly; generic extra-field preservation
 // below must never overwrite these (or prototype-polluting keys).
@@ -191,8 +195,14 @@ export function applyDesign(design) {
   if (typeof design.welcomeMessage === 'string') config.welcomeMessage = design.welcomeMessage.slice(0, 500)
   if (typeof design.giftMessage === 'string') config.giftMessage = design.giftMessage.slice(0, 500)
   if (typeof design.creatorName === 'string') config.creatorName = design.creatorName.trim().slice(0, 60)
-  if (typeof design.password === 'string' && design.password) config.password = design.password
-  if (typeof design.hint === 'string') config.hint = design.hint
+  if (hasSpecialKey(config.type)) {
+    if (typeof design.password === 'string' && design.password) config.password = design.password
+    if (typeof design.hint === 'string') config.hint = design.hint
+  } else {
+    // No-key types: ignore any key saved by older versions
+    config.password = ''
+    config.hint = ''
+  }
   if (typeof design.signOff === 'string') config.signOff = design.signOff
   if (Array.isArray(design.photos) && design.photos.length) {
     config.photos = design.photos.slice(0, 10).map((p) => ({

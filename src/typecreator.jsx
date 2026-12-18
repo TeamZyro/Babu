@@ -8,12 +8,14 @@ import { Fliers, Starfield } from './decor'
 import { MUSIC_PRESETS, startMusic, startUploadMusic, stopMusic } from './automusic'
 import { AccountBar, saveDraft, logActivity } from './account'
 import { compressPhoto, MAX_PHOTOS, MAX_MUSIC_BYTES } from './creator'
+import { hasSpecialKey } from './config'
 
 export const themeVars = (t) => ({
   '--bd-a': t.a, '--bd-b': t.b, '--bd-c': t.c, '--bd-deep': t.deep, '--bd-soft': t.soft,
 })
 
 export function TypeCreator({ spec, basePath, account, navigate, initialDraft }) {
+  const needsKey = hasSpecialKey(spec.type)
   const themeFor = (id) => spec.themes.find((t) => t.id === id) || spec.themes[0]
   const [name, setName] = useState('')
   const [creatorName, setCreatorName] = useState('')
@@ -124,8 +126,8 @@ export function TypeCreator({ spec, basePath, account, navigate, initialDraft })
       type: spec.type,
       name: name.trim(),
       creatorName: creatorName.trim(),
-      password: password.trim(),
-      hint: hint.trim(),
+      password: needsKey ? password.trim() : '',
+      hint: needsKey ? hint.trim() : '',
       signOff: signOff.trim(),
       theme,
       welcomeMessage: welcomeMessage.trim(),
@@ -221,8 +223,8 @@ export function TypeCreator({ spec, basePath, account, navigate, initialDraft })
     e.preventDefault()
     setError(''); setResult(null); setCopied(false)
     if (!name.trim()) return setError(spec.nameError)
-    if (!password.trim()) return setError('Please set a special key (password) — the surprise will open only when they enter it.')
-    if (password.trim().length > 64) return setError('Please keep the special key a little shorter (up to 64 characters).')
+    if (needsKey && !password.trim()) return setError('Please set a special key (password) — the surprise will open only when they enter it.')
+    if (needsKey && password.trim().length > 64) return setError('Please keep the special key a little shorter (up to 64 characters).')
     for (const f of spec.extraFields) {
       if (f.type === 'number' && extra[f.key] !== '' &&
           (!Number.isInteger(Number(extra[f.key])) || Number(extra[f.key]) < f.min || Number(extra[f.key]) > f.max)) {
@@ -275,7 +277,9 @@ export function TypeCreator({ spec, basePath, account, navigate, initialDraft })
     setTimeout(() => setCopied(false), 2500)
   }
 
-  const waText = result ? encodeURIComponent(spec.waText(name.trim(), result.link)) : ''
+  const waText = result ? encodeURIComponent(needsKey
+    ? spec.waText(name.trim(), result.link)
+    : spec.waText(name.trim(), result.link).replace(/\nYou will find the hint at the gate… 😉$/, '')) : ''
   const Art = spec.Art
 
   const cardsEditor = (label, arr, setArr, max, addLabel) => (
@@ -366,6 +370,7 @@ export function TypeCreator({ spec, basePath, account, navigate, initialDraft })
           </div>
         </div>
 
+        {needsKey && (<>
         <label className="field">
           <span>Special key (password) *</span>
           <input value={password} onChange={(e) => setPassword(e.target.value)} maxLength={64}
@@ -379,6 +384,7 @@ export function TypeCreator({ spec, basePath, account, navigate, initialDraft })
             placeholder={spec.hintPlaceholder} autoComplete="off" />
           <small>The hint will be shown at the gate to help them remember the key.</small>
         </label>
+        </>)}
 
         <label className="field">
           <span>Welcome message (optional)</span>

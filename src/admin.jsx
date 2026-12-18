@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   PageShell, BOOTSTRAP_ADMIN_EMAIL, isBootstrapAdmin, checkIsAdmin, logActivity,
 } from './account'
+import { hasSpecialKey } from './config'
 
 const ACTION_LABELS = {
   login: '🔐 Logged in',
@@ -49,6 +50,7 @@ export function AdminPage({ account, navigate }) {
   const [notice, setNotice] = useState('')
   const [newAdmin, setNewAdmin] = useState('')
   const [busy, setBusy] = useState(false)
+  const [copiedKeyId, setCopiedKeyId] = useState('')
 
   const load = useCallback(async () => {
     const client = account.client.current
@@ -67,7 +69,9 @@ export function AdminPage({ account, navigate }) {
         .select('id,title,is_published,updated_at,owner_id,'
           + 'publishedLink:content->>publishedLink,'
           + 'recipient:content->design->>name,'
-          + 'creator:content->design->>creatorName')
+          + 'creator:content->design->>creatorName,'
+          + 'designType:content->design->>type,'
+          + 'specialKey:content->design->>password')
         .order('updated_at', { ascending: false }).limit(500),
       client.from('admins').select('email,added_by,created_at')
         .order('created_at', { ascending: true }),
@@ -238,7 +242,7 @@ export function AdminPage({ account, navigate }) {
   const shownActivity = activity.filter((a) => match(a.email, a.action, detailText(a.detail)))
   const shownUsers = users.filter((u) => match(u.email, u.name))
   const shownDrafts = drafts.filter((d) =>
-    match(d.title, d.recipient, d.creator, emailByUserId[d.owner_id], d.publishedLink))
+    match(d.title, d.recipient, d.creator, d.designType, emailByUserId[d.owner_id], d.publishedLink))
 
   return (
     <PageShell>
@@ -328,6 +332,23 @@ export function AdminPage({ account, navigate }) {
                     <small className="admin-detail">
                       <a href={d.publishedLink} target="_blank" rel="noreferrer">{d.publishedLink}</a>
                     </small>
+                  )}
+                  {hasSpecialKey(d.designType || 'love') ? (
+                    <small className="admin-detail admin-key">
+                      🔑 Special key: <b>{d.specialKey || '—'}</b>
+                      {d.specialKey && (
+                        <button type="button" className="btn btn-ghost account-btn admin-key-copy"
+                          onClick={async () => {
+                            try { await navigator.clipboard.writeText(d.specialKey) } catch { /* key dikh raha hai */ }
+                            setCopiedKeyId(d.id)
+                            setTimeout(() => setCopiedKeyId(''), 2500)
+                          }}>
+                          {copiedKeyId === d.id ? '✅ Copied' : '📋 Copy key'}
+                        </button>
+                      )}
+                    </small>
+                  ) : (
+                    <small className="admin-detail">🔓 No key (opens directly)</small>
                   )}
                 </div>
                 <span className="admin-row-side">

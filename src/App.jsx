@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Heart as HeartIcon } from 'lucide-react'
-import cfg, { applyDesign } from './config'
+import cfg, { applyDesign, hasSpecialKey } from './config'
 import { parseRoute, apiUrl, appPath } from './routing'
 import { Creator } from './creator'
 import { BirthdayCreator, BIRTHDAY_STEPS, BirthdayScreen } from './birthday'
@@ -102,6 +102,7 @@ export default function App() {
         if (!res.ok || !data.design) { setDesignState('error'); return }
         applyDesign(data.design)
         setDesignType(cfg.type)
+        if (!hasSpecialKey(cfg.type)) setUnlocked(true)
         const valentine = valentineTypeOf(cfg.type)
         const seasonal = seasonalTypeOf(cfg.type)
         document.title = cfg.type === 'birthday'
@@ -315,7 +316,7 @@ export default function App() {
 
   return (
     <>
-      <AnimatePresence>{!unlocked && (
+      <AnimatePresence>{!unlocked && hasSpecialKey(designType) && (
         <Gate key="gate" onUnlock={() => { if (cfg.musicFile) startUploadMusic(cfg.musicFile, cfg.musicPreset); else startMusic(cfg.musicPreset); setUnlocked(true) }}
           createHref={null} />
       )}</AnimatePresence>

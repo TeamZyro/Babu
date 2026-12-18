@@ -12,6 +12,7 @@
 //   jo Creator banata hai aur jo /api/pages publish karta hai.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiUrl, shareLink, appPath } from './routing'
+import { hasSpecialKey } from './config'
 import { Fliers, Starfield } from './decor'
 import { Floaters } from './components'
 import { BirthdayCardArt } from './birthday'
@@ -587,8 +588,10 @@ export function DraftList({ account, basePath, onOpen }) {
 
   const publish = async (draft) => {
     const design = draft.content?.design
-    if (!design?.name?.trim() || !design?.password?.trim()) {
-      setError('Before publishing, open the draft and add a name and special key.')
+    if (!design?.name?.trim() || (hasSpecialKey(design?.type) && !design?.password?.trim())) {
+      setError(hasSpecialKey(design?.type)
+        ? 'Before publishing, open the draft and add a name and special key.'
+        : 'Before publishing, open the draft and add a name.')
       return
     }
     setBusyId(draft.id); setError('')
@@ -658,15 +661,15 @@ export function DraftList({ account, basePath, onOpen }) {
                           draftType(draft) === 'birthday'
                             ? `Happy Birthday! 🎂 I made a little surprise for you 🎉\n${link}\nYou will find the hint at the gate… 😉`
                             : draftType(draft) === 'friendship'
-                              ? `Hey! 🤝 I made a little surprise for my favourite human ⭐\n${link}\nYou will find the hint at the gate… 😉`
+                              ? `Hey! 🤝 I made a little surprise for my favourite human ⭐\n${link}`
                               : draftType(draft) === 'anniversary'
                                 ? `Happy Anniversary! 💖 I made a little surprise for you 🌹\n${link}\nYou will find the hint at the gate… 😉`
                                 : draftType(draft) === 'christmas'
-                                  ? `Merry Christmas! 🎄 I made a little surprise for you 🎁\n${link}\nYou will find the hint at the gate… 😉`
+                                  ? `Merry Christmas! 🎄 I made a little surprise for you 🎁\n${link}`
                                   : draftType(draft) === 'new-year'
-                                    ? `Happy New Year! 🎆 I made a little surprise for you ✨\n${link}\nYou will find the hint at the gate… 😉`
+                                    ? `Happy New Year! 🎆 I made a little surprise for you ✨\n${link}`
                                     : valentineTypeOf(draftType(draft))
-                                  ? `Happy ${valentineTypeOf(draftType(draft)).name}! ${valentineTypeOf(draftType(draft)).emoji} I made a little surprise for you 💘\n${link}\nYou will find the hint at the gate… 😉`
+                                  ? `Happy ${valentineTypeOf(draftType(draft)).name}! ${valentineTypeOf(draftType(draft)).emoji} I made a little surprise for you 💘\n${link}`
                                   : `I have a little surprise for you 💖\n${link}\nYou will find the hint at the gate… 😉`)}`}>
                         WhatsApp
                       </a>
