@@ -22,6 +22,8 @@ export function Floaters({ n = 18, kinds = ['heart', 'star', 'petal'], top = fal
 }
 
 const VW_GATE = {
+  christmas: ['🎄', 'A Christmas surprise is waiting for you'],
+  'new-year': ['🎆', 'A New Year surprise is waiting for you'],
   'rose-day': ['🌹', 'A rose is waiting for you'],
   'propose-day': ['💍', 'A question is waiting for you'],
   'chocolate-day': ['🍫', 'Something sweet is waiting for you'],

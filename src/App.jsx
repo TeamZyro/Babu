@@ -8,6 +8,7 @@ import { BirthdayCreator, BIRTHDAY_STEPS, BirthdayScreen } from './birthday'
 import { FriendshipCreator, FRIENDSHIP_STEPS, FriendshipScreen } from './friendship'
 import { AnniversaryCreator, ANNIVERSARY_STEPS, AnniversaryScreen, ordinal } from './anniversary'
 import { ValentineCreator, VALENTINE_TYPES, VALENTINE_STEPS, ValentineScreen } from './valentine'
+import { SeasonalCreator, SEASONAL_TYPES, SEASONAL_STEPS, SeasonalScreen } from './seasonal'
 import { useAccount, LoginPage, DashboardPage } from './account'
 import { AdminPage } from './admin'
 import { startMusic, startUploadMusic, toggleMusic } from './automusic'
@@ -18,13 +19,17 @@ const Museum = lazy(() => import('./museum').then((m) => ({ default: m.Museum })
 
 // Step-by-step journey: one surprise per screen, Next/Back + progress.
 const CREATOR_MODES = ['creator', 'birthday-creator', 'friendship-creator', 'anniversary-creator',
+  ...SEASONAL_TYPES.map((t) => `${t.type}-creator`),
   ...VALENTINE_TYPES.map((t) => `${t.type}-creator`)]
 const CREATOR_PATHS = {
   love: '/create', birthday: '/create-birthday',
   friendship: '/create-friendship', anniversary: '/create-anniversary',
+  ...Object.fromEntries(SEASONAL_TYPES.map((t) => [t.type, t.route || `/create-${t.type}`])),
   ...Object.fromEntries(VALENTINE_TYPES.map((t) => [t.type, t.route || `/create-${t.type}`])),
 }
 const valentineTypeOf = (type) => VALENTINE_TYPES.find((t) => t.type === type) || null
+const seasonalTypeOf = (type) => SEASONAL_TYPES.find((t) => t.type === type) || null
+const SEASONAL_FINAL_LABELS = { christmas: 'Merry Christmas 🎄', 'new-year': 'Happy New Year 🎆' }
 // Label on the button that leads into each Valentine type's final screen.
 const VALENTINE_FINAL_LABELS = {
   'rose-day': 'A rose for you 🌹',
@@ -98,13 +103,16 @@ export default function App() {
         applyDesign(data.design)
         setDesignType(cfg.type)
         const valentine = valentineTypeOf(cfg.type)
+        const seasonal = seasonalTypeOf(cfg.type)
         document.title = cfg.type === 'birthday'
           ? `Happy Birthday, ${cfg.name}! 🎂`
           : cfg.type === 'friendship'
             ? `For My Favourite Human, ${cfg.name}! 🤝`
             : cfg.type === 'anniversary'
               ? `Happy${cfg.years ? ' ' + ordinal(cfg.years) : ''} Anniversary, ${cfg.name}! 💍`
-              : valentine
+              : seasonal
+                ? `${cfg.type === 'christmas' ? 'Merry Christmas' : 'Happy New Year'}, ${cfg.name}! ${seasonal.emoji}`
+                : valentine
                 ? `Happy ${valentine.name}, ${cfg.name}! ${valentine.emoji}`
                 : `${cfg.name}'s Little Love Universe`
         setDesignState('ready')
@@ -114,9 +122,11 @@ export default function App() {
   }, [route])
 
   const valentineSteps = VALENTINE_STEPS?.[designType]
+  const seasonalSteps = SEASONAL_STEPS?.[designType]
   const steps = designType === 'birthday' ? BIRTHDAY_STEPS
     : designType === 'friendship' ? FRIENDSHIP_STEPS
     : designType === 'anniversary' ? ANNIVERSARY_STEPS
+    : Array.isArray(seasonalSteps) && seasonalSteps.length ? seasonalSteps
     : Array.isArray(valentineSteps) && valentineSteps.length ? valentineSteps
     : STEPS
   const go = (n) => {
@@ -207,6 +217,17 @@ export default function App() {
         </>
       )
     }
+    const seasonalCreator = SEASONAL_TYPES.find((t) => route.mode === `${t.type}-creator`)
+    if (seasonalCreator) {
+      return (
+        <>
+          <SeasonalCreator key={editingDraft?.id || `new-${seasonalCreator.type}`}
+            type={seasonalCreator.type} basePath={route.basePath}
+            account={account} navigate={navigate} initialDraft={editingDraft} />
+          <TapHearts />
+        </>
+      )
+    }
     const valentineCreator = VALENTINE_TYPES.find((t) => route.mode === `${t.type}-creator`)
     if (valentineCreator) {
       return (
@@ -267,6 +288,11 @@ export default function App() {
     : designType === 'anniversary'
     ? ANNIVERSARY_STEPS.map((s, i) => (
       <AnniversaryScreen key={s.id} stepId={s.id}
+        onNext={() => go(1)} onRestart={() => go(0)} onAdvance={() => go(i + 1)} />
+    ))
+    : seasonalTypeOf(designType) && Array.isArray(seasonalSteps) && seasonalSteps.length
+    ? seasonalSteps.map((s, i) => (
+      <SeasonalScreen key={s.id} type={designType} stepId={s.id}
         onNext={() => go(1)} onRestart={() => go(0)} onAdvance={() => go(i + 1)} />
     ))
     : valentineTypeOf(designType) && Array.isArray(valentineSteps) && valentineSteps.length
@@ -347,7 +373,7 @@ export default function App() {
                   ? (designType === 'birthday' ? 'Celebrate 🎉'
                     : designType === 'friendship' ? 'Forever friends ⭐'
                     : designType === 'anniversary' ? 'Forever 💖'
-                    : VALENTINE_FINAL_LABELS[designType] || 'Last page ❤️')
+                    : SEASONAL_FINAL_LABELS[designType] || VALENTINE_FINAL_LABELS[designType] || 'Last page ❤️')
                   : 'Next →'}
               </button>
             ) : (

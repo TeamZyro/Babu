@@ -171,7 +171,8 @@ function cleanDesign(raw) {
 
   const VALENTINE_TYPES = ['rose-day', 'propose-day', 'chocolate-day', 'teddy-day',
     'promise-day', 'hug-day', 'kiss-day', 'valentine-day']
-  const type = ['birthday', 'friendship', 'anniversary', ...VALENTINE_TYPES]
+  const SEASONAL_TYPES = ['christmas', 'new-year']
+  const type = ['birthday', 'friendship', 'anniversary', ...SEASONAL_TYPES, ...VALENTINE_TYPES]
     .includes(raw.type) ? raw.type : 'love'
   let age = ''
   if (raw.age !== undefined && raw.age !== null && raw.age !== '') {

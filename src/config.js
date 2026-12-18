@@ -55,6 +55,11 @@ const config = {
   kissTarget: '',
   valentinePlan: '',
   valentinePlace: '',
+  // Christmas / New Year fields
+  treeStyle: '',
+  ornamentCount: '',
+  newYear: '',
+  fireworkCount: '',
 
   // Put images in /public/photos and use paths like '/photos/1.jpg'.
   // Leave src empty to show a "your photo goes here" placeholder.
@@ -124,6 +129,7 @@ const config = {
 // automatically shows the creator's name, photos, letters, etc.
 export const VALENTINE_TYPE_IDS = ['rose-day', 'propose-day', 'chocolate-day',
   'teddy-day', 'promise-day', 'hug-day', 'kiss-day', 'valentine-day']
+export const SEASONAL_TYPE_IDS = ['christmas', 'new-year']
 
 // Fields applyDesign handles explicitly; generic extra-field preservation
 // below must never overwrite these (or prototype-polluting keys).
@@ -142,11 +148,12 @@ const VALENTINE_EXTRA_DEFAULTS = {
   chocolateFlavour: '', chocolateCount: '', teddyAccessory: '', teddyName: '',
   promiseTitle: '', promiseDate: '', hugStyle: '', hugPlace: '',
   kissStyle: '', kissTarget: '', valentinePlan: '', valentinePlace: '',
+  treeStyle: '', ornamentCount: '', newYear: '', fireworkCount: '',
 }
 
 export function applyDesign(design) {
   if (!design || typeof design !== 'object') return config
-  config.type = ['birthday', 'friendship', 'anniversary', ...VALENTINE_TYPE_IDS]
+  config.type = ['birthday', 'friendship', 'anniversary', ...SEASONAL_TYPE_IDS, ...VALENTINE_TYPE_IDS]
     .includes(design.type) ? design.type : 'love'
   if (typeof design.name === 'string' && design.name.trim()) config.name = design.name.trim()
   if (design.age === '' || design.age == null) config.age = ''

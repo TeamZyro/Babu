@@ -10,6 +10,7 @@
 //   /create-birthday -> Birthday Surprise creator (same rules)
 //   /create-friendship -> Friendship Link creator (same rules)
 //   /create-anniversary -> Anniversary Link creator (same rules)
+//   /create-christmas, /create-new-year -> seasonal creators (same rules)
 //   /create-<type> -> Valentine Week creators (rose-day, propose-day,
 //        chocolate-day, teddy-day, promise-day, hug-day, kiss-day,
 //        valentine-day; same rules, mode '<type>-creator')
@@ -26,7 +27,8 @@ export function parseRoute(loc = window.location) {
   }
   // Valentine Week creator routes (kept as plain strings here so routing
   // never pulls in the heavier valentine.jsx bundle).
-  const valentineRoutes = ['rose-day', 'propose-day', 'chocolate-day', 'teddy-day',
+  const valentineRoutes = ['christmas', 'new-year',
+    'rose-day', 'propose-day', 'chocolate-day', 'teddy-day',
     'promise-day', 'hug-day', 'kiss-day', 'valentine-day']
     .map((type) => [`/create-${type}`, `${type}-creator`])
   for (const [suffix, mode] of [...valentineRoutes, ['/create-birthday', 'birthday-creator'], ['/create-friendship', 'friendship-creator'], ['/create-anniversary', 'anniversary-creator'], ['/create', 'creator'], ['/login', 'login'], ['/dashboard', 'dashboard'], ['/admin', 'admin']]) {
