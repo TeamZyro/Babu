@@ -3,7 +3,9 @@
 //   years, togetherSince, theme, welcomeMessage, vowMessage, photos[],
 //   letters[] (love notes), milestones[], reasons[] (reasons I love you),
 //   music, musicFile, musicName, finalMessage }
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+const AnniversaryGame = lazy(() => import('./games3d').then((m) => ({ default: m.AnniversaryGame })))
+import { ANNIVERSARY_QUIZ_DEFAULTS } from './quiz'
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import cfg from './config'
@@ -46,6 +48,7 @@ export const ANNIVERSARY_STEPS = [
   { id: 'memories', label: 'Memories' },
   { id: 'notes', label: 'Love Notes' },
   { id: 'timeline', label: 'Our Story' },
+  { id: 'dilsafar', label: '3D Dil Safar' },
   { id: 'vow', label: 'My Vow' },
   { id: 'final', label: 'Forever' },
 ]
@@ -356,8 +359,17 @@ function AnFinal({ onRestart }) {
   )
 }
 
-export function AnniversaryScreen({ stepId, onNext, onRestart }) {
+export function AnniversaryScreen({ stepId, onNext, onRestart, onAdvance }) {
   switch (stepId) {
+    case 'dilsafar': return (
+      <AnShell>
+        <h2>Walk Our Story, Hand In Hand 💗</h2>
+        <p className="sub">A 3D journey through our chapters — fill the heart, stop by stop.</p>
+        <Suspense fallback={<p className="sub">Our path is opening… 🌹</p>}>
+          <AnniversaryGame onAdvance={onAdvance} />
+        </Suspense>
+      </AnShell>
+    )
     case 'counter': return <AnCounter />
     case 'memories': return <AnMemories />
     case 'notes': return <AnNotes />
@@ -472,6 +484,12 @@ const SPEC = {
   generateLabel: 'Generate Anniversary Link 💍',
   resultTitle: 'Your anniversary link is ready! 🎉',
   waText: (name, link) => `Happy Anniversary${name ? ', ' + name : ''}! 💖 I made a little surprise for you 🌹\n${link}\nYou will find the hint at the gate… 😉`,
+  quiz: {
+    label: '3D Dil Wala Safar questions 💗', max: 8,
+    small: 'One question at every stop of the 3D journey (they follow your milestones above). Right answer fills a piece of the heart; wrong answer shows your hint line. Ready-made questions are included — make them yours!',
+    defaults: ANNIVERSARY_QUIZ_DEFAULTS, extraKey: 'hint',
+    extraLabel: 'Hint line if they get it wrong 🥺', extraPlaceholder: 'Remember… that rainy day? 🥺',
+  },
   foot: '💍 Rings · 🌹 Roses · 💌 Love notes · 💖 Forever',
 }
 

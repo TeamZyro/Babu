@@ -204,8 +204,25 @@ function cleanDesign(raw) {
     body: str(m?.body, 3000, 'Milestone'),
   })).filter((m) => m.title.trim() || m.body.trim())
 
+  const quizIn = raw.quiz === undefined ? [] : raw.quiz
+  if (!Array.isArray(quizIn) || quizIn.length > 8) {
+    throw new ApiError(400, 'You can add up to 8 game questions.')
+  }
+  const quiz = quizIn.map((item, i) => {
+    if (!item || typeof item !== 'object') throw new ApiError(400, `Question ${i + 1} is not valid.`)
+    const wrongIn = Array.isArray(item.wrong) ? item.wrong : [item.wrong1, item.wrong2]
+    return {
+      q: str(item.q, 160, 'Question'),
+      correct: str(item.correct, 120, 'Correct answer'),
+      wrong: [str(wrongIn[0], 120, 'Wrong option'), str(wrongIn[1], 120, 'Wrong option')],
+      punishment: str(item.punishment, 200, 'Punishment line'),
+      hint: str(item.hint, 200, 'Hint line'),
+    }
+  }).filter((item) => item.q.trim() && item.correct.trim())
+
   const design = {
     type,
+    quiz,
     name,
     creatorName: str(raw.creatorName, 60, 'Your name').trim(),
     password,

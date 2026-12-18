@@ -224,19 +224,19 @@ export default function App() {
   }
 
   const screens = designType === 'birthday'
-    ? BIRTHDAY_STEPS.map((s) => (
+    ? BIRTHDAY_STEPS.map((s, i) => (
       <BirthdayScreen key={s.id} stepId={s.id}
-        onNext={() => go(1)} onRestart={() => go(0)} />
+        onNext={() => go(1)} onRestart={() => go(0)} onAdvance={() => go(i + 1)} />
     ))
     : designType === 'friendship'
-    ? FRIENDSHIP_STEPS.map((s) => (
+    ? FRIENDSHIP_STEPS.map((s, i) => (
       <FriendshipScreen key={s.id} stepId={s.id}
-        onNext={() => go(1)} onRestart={() => go(0)} />
+        onNext={() => go(1)} onRestart={() => go(0)} onAdvance={() => go(i + 1)} />
     ))
     : designType === 'anniversary'
-    ? ANNIVERSARY_STEPS.map((s) => (
+    ? ANNIVERSARY_STEPS.map((s, i) => (
       <AnniversaryScreen key={s.id} stepId={s.id}
-        onNext={() => go(1)} onRestart={() => go(0)} />
+        onNext={() => go(1)} onRestart={() => go(0)} onAdvance={() => go(i + 1)} />
     ))
     : [
     <Hero key="home" onNext={() => go(1)} />,

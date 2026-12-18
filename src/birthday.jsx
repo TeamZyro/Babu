@@ -4,7 +4,8 @@
 //     age, birthdayDate, theme, welcomeMessage, giftMessage,
 //     photos[], letters[] (wishes), reasons[] (qualities),
 //     music, musicFile, musicName, finalMessage }
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
+const BirthdayGame = lazy(() => import('./games3d').then((m) => ({ default: m.BirthdayGame })))
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   ArrowLeft, Cake, Check, Copy, Gift as GiftIcon, Heart, ImagePlus,
@@ -113,6 +114,7 @@ function Bunting() {
 export const BIRTHDAY_STEPS = [
   { id: 'welcome', label: 'Welcome' },
   { id: 'cake', label: 'Cake' },
+  { id: 'cakecatch', label: '3D Cake Catch' },
   { id: 'memories', label: 'Memories' },
   { id: 'wishes', label: 'Wishes' },
   { id: 'gift', label: 'Gift' },
@@ -377,9 +379,18 @@ function BdFinal({ onRestart }) {
   )
 }
 
-export function BirthdayScreen({ stepId, onNext, onRestart }) {
+export function BirthdayScreen({ stepId, onNext, onRestart, onAdvance }) {
   switch (stepId) {
     case 'cake': return <BdCake />
+    case 'cakecatch': return (
+      <BdShell>
+        <h2>Catch The Party! 🎂</h2>
+        <p className="sub">A little 3D game, just for you — build your own cake!</p>
+        <Suspense fallback={<p className="sub">The party room is opening… 🎈</p>}>
+          <BirthdayGame onAdvance={onAdvance} />
+        </Suspense>
+      </BdShell>
+    )
     case 'memories': return <BdMemories />
     case 'wishes': return <BdWishes />
     case 'gift': return <BdGift />

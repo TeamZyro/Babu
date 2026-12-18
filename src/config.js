@@ -24,6 +24,7 @@ const config = {
   togetherSince: '',
   vowMessage: '',
   milestones: [],
+  quiz: [], // 3D game questions (friendship / anniversary)
 
   // Put images in /public/photos and use paths like '/photos/1.jpg'.
   // Leave src empty to show a "your photo goes here" placeholder.
@@ -116,6 +117,18 @@ export function applyDesign(design) {
       body: typeof m?.body === 'string' ? m.body : '',
     })).filter((m) => m.title || m.body)
   }
+  if (Array.isArray(design.quiz)) {
+    config.quiz = design.quiz.slice(0, 8).map((item) => ({
+      q: typeof item?.q === 'string' ? item.q.slice(0, 160) : '',
+      correct: typeof item?.correct === 'string' ? item.correct.slice(0, 120) : '',
+      wrong: [0, 1].map((k) => {
+        const w = Array.isArray(item?.wrong) ? item.wrong[k] : item?.['wrong' + (k + 1)]
+        return typeof w === 'string' ? w.slice(0, 120) : ''
+      }),
+      punishment: typeof item?.punishment === 'string' ? item.punishment.slice(0, 200) : '',
+      hint: typeof item?.hint === 'string' ? item.hint.slice(0, 200) : '',
+    })).filter((item) => item.q && item.correct)
+  } else config.quiz = []
   if (typeof design.welcomeMessage === 'string') config.welcomeMessage = design.welcomeMessage.slice(0, 500)
   if (typeof design.giftMessage === 'string') config.giftMessage = design.giftMessage.slice(0, 500)
   if (typeof design.creatorName === 'string') config.creatorName = design.creatorName.trim().slice(0, 60)

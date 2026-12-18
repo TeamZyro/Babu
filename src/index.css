@@ -966,3 +966,78 @@ button:focus-visible, input:focus-visible { outline:3px solid #b57edc; outline-o
   .tp-stars span, .tp-hearts-rain span, .tp-spark, .tp-cert-seal,
   .tp-meter-fill { animation:none !important; }
 }
+
+/* ---------- 3D games (Cake Catch / Dost Test / Dil Wala Safar) ---------- */
+.game3d-wrap { width:min(96vw,620px); margin:0 auto; }
+.game3d-hud { display:flex; flex-wrap:wrap; gap:.45rem; justify-content:center; margin:.4rem 0 .6rem; }
+.game3d-hud span { background:rgba(255,255,255,.82); border:1.5px solid var(--bd-b,#f2a9c9);
+  color:var(--bd-deep,#8a2458); font-weight:700; font-size:.88rem;
+  padding:.34rem .8rem; border-radius:999px; box-shadow:0 3px 12px rgba(190,90,150,.16); }
+.game3d-stage { position:relative; border-radius:22px; overflow:hidden;
+  border:3px solid rgba(255,255,255,.85); box-shadow:0 18px 44px rgba(140,50,110,.28);
+  background:#fff1f6; }
+.game3d-canvas { display:block; width:100%; height:min(58dvh,520px); min-height:340px;
+  touch-action:none; cursor:grab; }
+.game3d-canvas:active { cursor:grabbing; }
+.game3d-toast { position:absolute; left:50%; top:.7rem; transform:translateX(-50%);
+  width:max-content; max-width:92%; background:rgba(43,18,48,.88); color:#fff;
+  font-weight:700; font-size:.92rem; line-height:1.4; padding:.55rem .95rem;
+  border-radius:16px; text-align:center; z-index:5; pointer-events:none;
+  box-shadow:0 8px 24px rgba(43,18,48,.35); }
+.game3d-tray { position:absolute; left:.6rem; bottom:.6rem; display:flex; gap:.35rem; z-index:5; }
+.game3d-tray img { width:44px; height:44px; object-fit:cover; border-radius:10px;
+  border:2.5px solid #fff; box-shadow:0 5px 14px rgba(43,18,48,.35); transform:rotate(-3deg); }
+.game3d-overlay { position:absolute; inset:auto .7rem .7rem .7rem; z-index:6;
+  background:rgba(255,251,253,.94); border:2px solid var(--bd-b,#f2a9c9);
+  border-radius:20px; padding:1rem 1.1rem 1.1rem; text-align:center;
+  box-shadow:0 14px 36px rgba(140,50,110,.3); }
+.game3d-overlay h3 { margin:.1rem 0 .45rem; font-size:1.45rem; color:var(--bd-deep,#8a2458); }
+.game3d-overlay p { margin:.2rem 0 .85rem; line-height:1.55; }
+.game3d-panel { margin:.8rem auto 0; background:rgba(255,251,253,.94);
+  border:2px solid var(--bd-b,#f2a9c9); border-radius:20px; padding:1rem 1.05rem 1.1rem;
+  box-shadow:0 12px 32px rgba(140,50,110,.2); text-align:center; }
+.game3d-panel h3 { margin:.1rem 0 .4rem; color:var(--bd-deep,#8a2458); font-size:1.3rem; }
+.game3d-panel h4 { margin:.7rem 0 .55rem; font-size:1.08rem; }
+.game3d-panel p { line-height:1.55; margin:.35rem 0; }
+.game3d-stop-photo { width:min(62vw,230px); aspect-ratio:4/5; object-fit:cover;
+  border-radius:14px; border:4px solid #fff; box-shadow:0 10px 26px rgba(140,50,110,.3);
+  transform:rotate(-2deg); margin:.4rem auto; display:block; }
+.game3d-options { display:grid; gap:.55rem; margin-top:.6rem; }
+.game3d-option { appearance:none; border:2.5px solid var(--opt,#ff5c93); cursor:pointer;
+  background:linear-gradient(180deg,#ffffff, #fff5fa); color:#4a2545;
+  font:inherit; font-weight:800; font-size:1rem; line-height:1.35;
+  padding:.8rem 1rem; border-radius:999px; box-shadow:0 6px 18px rgba(140,50,110,.18);
+  transition:transform .12s ease, box-shadow .12s ease; }
+.game3d-option:hover { transform:translateY(-1px) scale(1.01); }
+.game3d-option:active { transform:scale(.97); }
+.game3d-result { display:grid; gap:.6rem; justify-items:center; margin-top:.5rem; }
+.game3d-result img { width:min(52vw,190px); aspect-ratio:1; object-fit:cover;
+  border-radius:14px; border:4px solid #fff; box-shadow:0 10px 26px rgba(140,50,110,.3); }
+.game3d-result.right b { color:#15803d; font-size:1.12rem; }
+.game3d-result.wrong b { color:#b45309; font-size:1.05rem; }
+.game3d-hint { display:flex; align-items:center; justify-content:center; gap:.8rem;
+  flex-wrap:wrap; margin:.7rem 0 0; opacity:.85; font-weight:600; }
+.game3d-skip { appearance:none; border:none; background:none; cursor:pointer;
+  font:inherit; font-weight:800; color:var(--bd-deep,#8a2458);
+  text-decoration:underline; text-underline-offset:3px; padding:.35rem .2rem; }
+.quiz-edit input { width:100%; box-sizing:border-box; margin:.28rem 0; }
+@media (max-height:520px) {
+  .game3d-canvas { height:min(62dvh,340px); min-height:230px; }
+  .game3d-overlay { padding:.7rem .9rem .8rem; }
+  .game3d-overlay h3 { font-size:1.15rem; }
+  .game3d-overlay p { font-size:.9rem; margin-bottom:.55rem; }
+  .game3d-panel { padding:.75rem .9rem .85rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game3d-option { transition:none; }
+}
+
+/* 8-step journeys: keep progress dots inside phone width */
+.journey-step { overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.journey-dots { flex:none; }
+@media (max-width:520px) {
+  .journey-bar { gap:.4rem; padding:.45rem .65rem; }
+  .journey-step { font-size:.78rem; }
+  .journey-dots { gap:.08rem; }
+  .jdot { width:1.32rem; height:1.32rem; font-size:.8rem; border-width:1.5px; }
+}

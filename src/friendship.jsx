@@ -3,7 +3,9 @@
 //   sinceDate, theme, welcomeMessage, promiseMessage, photos[],
 //   letters[] (memories / inside jokes), reasons[] (qualities),
 //   music, musicFile, musicName, finalMessage }
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+const FriendshipGame = lazy(() => import('./games3d').then((m) => ({ default: m.FriendshipGame })))
+import { FRIENDSHIP_QUIZ_DEFAULTS } from './quiz'
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import cfg from './config'
@@ -39,6 +41,7 @@ export const FRIENDSHIP_STEPS = [
   { id: 'welcome', label: 'Welcome' },
   { id: 'memories', label: 'Memory Lane' },
   { id: 'jokes', label: 'Inside Jokes' },
+  { id: 'dosttest', label: '3D Dost Test' },
   { id: 'meter', label: 'Friendship Meter' },
   { id: 'certificate', label: 'Certificate' },
   { id: 'highfive', label: 'High-Five' },
@@ -236,6 +239,8 @@ function FrMeter() {
 
 function FrCertificate() {
   const sender = cfg.creatorName || 'Your best friend'
+  let dost = null
+  try { dost = JSON.parse(sessionStorage.getItem('babu-dost-score') || 'null') } catch { /* ignore */ }
   const since = sinceText()
   return (
     <FrShell>
@@ -247,6 +252,7 @@ function FrCertificate() {
           <div className="tp-cert-seal" aria-hidden="true">🏅</div>
           <p className="tp-cert-kicker">CERTIFICATE OF BEST FRIENDSHIP</p>
           <p className="tp-cert-line">This is to proudly certify that</p>
+          {dost?.title && <p className="bd-age-badge">🏆 Dost Test: {dost.title} ({dost.score}/{dost.total})</p>}
           <h3 className="tp-cert-name">{cfg.name}</h3>
           <p className="tp-cert-line">
             is officially the Best Friend of <b>{sender}</b>
@@ -317,10 +323,19 @@ function FrFinal({ onRestart }) {
   )
 }
 
-export function FriendshipScreen({ stepId, onNext, onRestart }) {
+export function FriendshipScreen({ stepId, onNext, onRestart, onAdvance }) {
   switch (stepId) {
     case 'memories': return <FrMemories />
     case 'jokes': return <FrJokes />
+    case 'dosttest': return (
+      <FrShell>
+        <h2>How Well Do You Know Me? 🤝</h2>
+        <p className="sub">A 3D quiz in the park — your title will be printed on your certificate!</p>
+        <Suspense fallback={<p className="sub">The park is opening… 🌳</p>}>
+          <FriendshipGame onAdvance={onAdvance} />
+        </Suspense>
+      </FrShell>
+    )
     case 'meter': return <FrMeter />
     case 'certificate': return <FrCertificate />
     case 'highfive': return <FrHighFive />
@@ -427,6 +442,12 @@ const SPEC = {
   generateLabel: 'Generate Friendship Link 🤝',
   resultTitle: 'Your friendship link is ready! 🎉',
   waText: (name, link) => `Hey${name ? ' ' + name : ''}! 🤝 I made a little surprise for my favourite human ⭐\n${link}\nYou will find the hint at the gate… 😉`,
+  quiz: {
+    label: '3D Dost Test questions 🤝', max: 8,
+    small: 'Your friend answers these in the 3D park game. Right answer = high-five, wrong answer = funny punishment. Leave the ready-made ones or write your own — correct answer first, then two funny wrong ones.',
+    defaults: FRIENDSHIP_QUIZ_DEFAULTS, extraKey: 'punishment',
+    extraLabel: 'Funny punishment if wrong 😂', extraPlaceholder: 'Punishment: one chai is on you ☕',
+  },
   foot: '🤝 High-fives · 😂 Inside jokes · 🏅 Certificate · ⭐ Forever friends',
 }
 

@@ -28,6 +28,7 @@ export function TypeCreator({ spec, basePath, account, navigate, initialDraft })
   const [cards, setCards] = useState(() => spec.defaultCards.map((w) => ({ ...w })))
   const [cards2, setCards2] = useState(() => (spec.defaultCards2 || []).map((w) => ({ ...w })))
   const [qualitiesText, setQualitiesText] = useState(() => spec.defaultQualities.join('\n'))
+  const [quiz, setQuiz] = useState(() => (spec.quiz?.defaults || []).map((d) => ({ ...d, wrong: [...d.wrong] })))
   const [finalMessage, setFinalMessage] = useState(spec.defaultFinal)
   const [music, setMusic] = useState(spec.defaultMusic)
   const [musicFile, setMusicFile] = useState('')
@@ -141,6 +142,13 @@ export function TypeCreator({ spec, basePath, account, navigate, initialDraft })
         : extra[f.key]
     }
     if (spec.cards2Key) d[spec.cards2Key] = cleanCards(cards2)
+    if (spec.quiz) {
+      d.quiz = quiz.slice(0, spec.quiz.max).map((item) => ({
+        q: item.q.trim(), correct: item.correct.trim(),
+        wrong: [item.wrong[0]?.trim() || '', item.wrong[1]?.trim() || ''],
+        punishment: (item.punishment || '').trim(), hint: (item.hint || '').trim(),
+      })).filter((item) => item.q && item.correct)
+    }
     return d
   }
 
@@ -167,6 +175,19 @@ export function TypeCreator({ spec, basePath, account, navigate, initialDraft })
     }
     setQualitiesText(Array.isArray(d.reasons) && d.reasons.length
       ? d.reasons.join('\n') : spec.defaultQualities.join('\n'))
+    if (spec.quiz) {
+      setQuiz(Array.isArray(d.quiz) && d.quiz.length
+        ? d.quiz.slice(0, spec.quiz.max).map((item, i) => {
+            const def = spec.quiz.defaults[i % spec.quiz.defaults.length]
+            const wrong = Array.isArray(item.wrong) ? item.wrong : [item.wrong1, item.wrong2]
+            return {
+              q: item.q || def.q, correct: item.correct || def.correct,
+              wrong: [wrong[0] || def.wrong[0], wrong[1] || def.wrong[1]],
+              punishment: item.punishment || '', hint: item.hint || '',
+            }
+          })
+        : spec.quiz.defaults.map((dflt) => ({ ...dflt, wrong: [...dflt.wrong] })))
+    }
     setMusic(d.music || spec.defaultMusic); setMusicFile(d.musicFile || '')
     setMusicName(d.musicName || ''); setMusicSize(0)
     setFinalMessage(d.finalMessage || '')
@@ -404,6 +425,52 @@ export function TypeCreator({ spec, basePath, account, navigate, initialDraft })
           <textarea value={qualitiesText} rows={6} onChange={(e) => setQualitiesText(e.target.value)} />
           <small>{spec.qualitiesSmall}</small>
         </label>
+
+        {spec.quiz && (
+          <div className="field">
+            <span>{spec.quiz.label}</span>
+            <small style={{ display: 'block', marginBottom: '.6rem' }}>{spec.quiz.small}</small>
+            {quiz.map((item, i) => (
+              <div className="letter-edit quiz-edit" key={i}>
+                <div className="letter-edit-head">
+                  <input value={item.q} maxLength={160} aria-label={`Question ${i + 1}`}
+                    placeholder={`Question ${i + 1}`}
+                    onChange={(e) => setQuiz((a) => a.map((x, k) => k === i ? { ...x, q: e.target.value } : x))} />
+                  <button type="button" className="icon-btn" aria-label={`Remove question ${i + 1}`}
+                    onClick={() => setQuiz((a) => a.filter((_, k) => k !== i))}>
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+                <input value={item.correct} maxLength={120} aria-label={`Question ${i + 1} correct answer`}
+                  placeholder="✅ Correct answer"
+                  onChange={(e) => setQuiz((a) => a.map((x, k) => k === i ? { ...x, correct: e.target.value } : x))} />
+                <div className="bd-two-col">
+                  {[0, 1].map((w) => (
+                    <input key={w} value={item.wrong[w]} maxLength={120}
+                      aria-label={`Question ${i + 1} wrong option ${w + 1}`}
+                      placeholder={`Funny wrong option ${w + 1}`}
+                      onChange={(e) => setQuiz((a) => a.map((x, k) => k === i
+                        ? { ...x, wrong: x.wrong.map((y, j) => j === w ? e.target.value : y) } : x))} />
+                  ))}
+                </div>
+                <input value={item[spec.quiz.extraKey] || ''} maxLength={200}
+                  aria-label={spec.quiz.extraLabel} placeholder={spec.quiz.extraPlaceholder}
+                  onChange={(e) => setQuiz((a) => a.map((x, k) => k === i ? { ...x, [spec.quiz.extraKey]: e.target.value } : x))} />
+              </div>
+            ))}
+            {quiz.length < spec.quiz.max && (
+              <button type="button" className="btn btn-ghost small-btn"
+                onClick={() => setQuiz((a) => [...a, {
+                  q: '', correct: '', wrong: ['', ''], punishment: '', hint: '',
+                }])}>
+                <Plus size={15} /> Add another question
+              </button>
+            )}
+            {quiz.length === 0 && (
+              <small>No questions — ready-made questions will be used in the game automatically.</small>
+            )}
+          </div>
+        )}
 
         <label className="field">
           <span>{spec.specialLabel}</span>
