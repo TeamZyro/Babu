@@ -13,9 +13,9 @@
 #        SUPABASE_URL / SUPABASE_ANON_KEY; publishable key public-safe hai,
 #        service-role key kabhi yahan mat rakho.)
 #
-# Storage: in-memory dict for now (storage: "memory") — short links die
-# on restart. MongoDB support (MONGO_URI) comes later; until then health
-# honestly reports "memory" even if MONGO_URI is set.
+# Storage: MongoDB (MONGO_URI env + pymongo) first, then per-page JSON
+# files on disk (pages-data/, survives a plain restart), memory only as
+# last resort. Health honestly reports "mongo" / "disk" / "memory".
 import base64
 import json
 import math
@@ -51,13 +51,50 @@ TYPES = {
 # ---------- storage ----------
 _memory = {}
 _memory_lock = threading.Lock()
+_pages_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pages-data')
+_mongo_coll = None
+_kind = 'memory'
+
+_uri = os.environ.get('MONGO_URI') or os.environ.get('MONGODB_URI')
+if _uri:
+    try:
+        from pymongo import MongoClient
+        _mongo_coll = MongoClient(_uri, serverSelectionTimeoutMS=5000).get_default_database()['pages']
+        _mongo_coll.create_index('_id')
+        _kind = 'mongo'
+    except Exception as e:
+        print('Mongo unavailable, falling back:', type(e).__name__)
+        _mongo_coll = None
+if _kind != 'mongo':
+    try:
+        os.makedirs(_pages_dir, exist_ok=True)
+        _kind = 'disk'
+    except Exception:
+        _kind = 'memory'
 
 
 def storage_kind():
-    return 'memory'
+    return _kind
 
 
 def save_page(page_id, design):
+    if _kind == 'mongo':
+        try:
+            _mongo_coll.insert_one({'_id': page_id, 'design': design,
+                                    'createdAt': datetime.now()})
+            return True
+        except Exception:
+            return False  # duplicate id -> caller retries with a new id
+    if _kind == 'disk':
+        path = os.path.join(_pages_dir, page_id + '.json')
+        with _memory_lock:
+            if os.path.exists(path):
+                return False
+            tmp = path + '.tmp'
+            with open(tmp, 'w', encoding='utf-8') as f:
+                json.dump(design, f)
+            os.replace(tmp, path)
+            return True
     with _memory_lock:
         if page_id in _memory:
             return False
@@ -66,6 +103,16 @@ def save_page(page_id, design):
 
 
 def load_page(page_id):
+    if _kind == 'mongo':
+        hit = _mongo_coll.find_one({'_id': page_id})
+        return hit['design'] if hit else None
+    if _kind == 'disk':
+        path = os.path.join(_pages_dir, page_id + '.json')
+        try:
+            with open(path, encoding='utf-8') as f:
+                return json.load(f)
+        except Exception:
+            return None
     with _memory_lock:
         hit = _memory.get(page_id)
         return hit['design'] if hit else None
@@ -516,8 +563,10 @@ def main():
     server = ThreadingHTTPServer(('0.0.0.0', PORT), Handler)
     server.daemon_threads = True
     print(f'Babu site running on http://0.0.0.0:{PORT}', flush=True)
-    print('WARNING: short links stay in memory and will be lost on restart.',
-          flush=True)
+    print(f'Storage: {storage_kind()}', flush=True)
+    if storage_kind() == 'memory':
+        print('WARNING: short links stay in memory and will be lost on restart.',
+              flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
